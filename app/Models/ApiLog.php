@@ -13,7 +13,9 @@ class ApiLog extends Model
 
     public function scopeBlocked(Builder $query): Builder
     {
-        return $query->where('direction', 'inbound')->where('response_body->outcome', 'blocked');
+        return $query->where('direction', 'inbound')
+            ->where('response_status', '>=', 400)
+            ->where('response_body->outcome', 'blocked');
     }
 
     protected $fillable = [

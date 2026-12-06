@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiLog;
 use App\Models\Customer;
 use App\Models\CustomerPaygoService;
 use App\Models\CustomerPaystackSplitAccount;
@@ -27,9 +28,8 @@ class CustomerController extends Controller
 {
     public function index(Request $request)
     {
+        $search = trim($request->string('search')->toString());
         $customers = User::role('customer')
-            ->withCount(['apiLogs as blocked_attempts_count' => fn ($query) => $query->blocked()])
-            ->withMax(['apiLogs as last_blocked_at' => fn ($query) => $query->blocked()], 'created_at')
             ->with([
                 'customer.latestKycSubmission' => fn ($query) => $query->select([
                     'customer_kyc_submissions.id',
@@ -39,7 +39,7 @@ class CustomerController extends Controller
                 ]),
                 'wallet',
             ])
-            ->when($request->search, function ($query, $search) {
+            ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
@@ -50,17 +50,30 @@ class CustomerController extends Controller
                 $query->where('is_active', $request->status === 'active');
             })
             ->latest()
+            ->latest('id')
             ->paginate(15)
-            ->withQueryString()
-            ->through(function (User $customer) {
-                $customer->setAttribute('kyc_status', $customer->customer?->kycStatus() ?? 'not_submitted');
+            ->withQueryString();
 
-                return $customer;
-            });
+        $blockedActivity = $customers->isEmpty() ? collect() : ApiLog::query()
+            ->whereIn('user_id', $customers->getCollection()->modelKeys())
+            ->blocked()
+            ->selectRaw('user_id, COUNT(*) as blocked_attempts_count, MAX(created_at) as last_blocked_at')
+            ->groupBy('user_id')
+            ->get()
+            ->keyBy('user_id');
+
+        $customers->through(function (User $customer) use ($blockedActivity) {
+            $activity = $blockedActivity->get($customer->id);
+            $customer->setAttribute('blocked_attempts_count', (int) ($activity?->blocked_attempts_count ?? 0));
+            $customer->setAttribute('last_blocked_at', $activity?->last_blocked_at);
+            $customer->setAttribute('kyc_status', $customer->customer?->kycStatus() ?? 'not_submitted');
+
+            return $customer;
+        });
 
         return Inertia::render('Admin/Customers/Index', [
             'customers' => $customers,
-            'filters' => $request->only(['search', 'status']),
+            'filters' => ['search' => $search, 'status' => $request->query('status')],
         ]);
     }
 

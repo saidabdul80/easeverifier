@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onBeforeUnmount } from 'vue';
 
 const props = defineProps<{
     user: { name: string; email: string };
@@ -9,8 +9,12 @@ const props = defineProps<{
     filters?: { search?: string; status?: string; page?: number };
 }>();
 
-const search = ref(props.filters?.search || '');
+const search = ref<string | null>(props.filters?.search || '');
 const currentPage = ref(props.customers?.current_page || 1);
+const isSearching = ref(false);
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let cancelPendingVisit: (() => void) | undefined;
+let visitVersion = 0;
 const creditDialog = ref(false);
 const selectedCustomer = ref<any>(null);
 
@@ -18,18 +22,62 @@ const totalPages = computed(() => props.customers?.last_page || 1);
 
 const creditForm = useForm({ amount: 0, description: '', is_bonus: false });
 
-watch(search, (value) => {
+const loadCustomers = (page: number) => {
+    const version = ++visitVersion;
+    cancelPendingVisit?.();
+    cancelPendingVisit = undefined;
+    isSearching.value = true;
+    router.get('/admin/customers', {
+        search: search.value?.trim() || undefined,
+        status: props.filters?.status || undefined,
+        page,
+    }, {
+        only: ['customers', 'filters'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onCancelToken: (token) => {
+            if (version !== visitVersion) {
+                token.cancel();
+                return;
+            }
+            cancelPendingVisit = () => token.cancel();
+        },
+        onSuccess: (response) => {
+            if (version === visitVersion) {
+                const customers = response.props.customers as { current_page?: number } | undefined;
+                currentPage.value = customers?.current_page ?? page;
+            }
+        },
+        onFinish: () => {
+            if (version === visitVersion) {
+                isSearching.value = false;
+                cancelPendingVisit = undefined;
+            }
+        },
+    });
+};
+
+watch(search, () => {
+    clearTimeout(searchTimer);
+    ++visitVersion;
+    cancelPendingVisit?.();
+    cancelPendingVisit = undefined;
     currentPage.value = 1;
-    router.get('/admin/customers', { search: value || undefined, page: 1 }, { preserveState: true, replace: true });
+    isSearching.value = true;
+    searchTimer = setTimeout(() => loadCustomers(1), 250);
 });
 
 const goToPage = (page: number) => {
-    currentPage.value = page;
-    router.get('/admin/customers', {
-        search: search.value || undefined,
-        page
-    }, { preserveState: true, replace: true });
+    clearTimeout(searchTimer);
+    loadCustomers(page);
 };
+
+onBeforeUnmount(() => {
+    clearTimeout(searchTimer);
+    ++visitVersion;
+    cancelPendingVisit?.();
+});
 
 const openCreditDialog = (customer: any) => {
     selectedCustomer.value = customer;
@@ -80,9 +128,9 @@ const headers = [
 
         <v-card>
             <v-card-text>
-                <v-text-field v-model="search" prepend-inner-icon="mdi-magnify" label="Search customers..." variant="outlined" density="compact" hide-details class="mb-4" style="max-width: 400px;" />
+                <v-text-field v-model="search" :loading="isSearching" clearable prepend-inner-icon="mdi-magnify" label="Search customers..." variant="outlined" density="compact" hide-details class="mb-4" style="max-width: 400px;" />
 
-                <v-data-table :headers="headers" :items="customers?.data || []" :items-per-page="-1" hover>
+                <v-data-table :headers="headers" :items="customers?.data || []" :items-per-page="-1" :loading="isSearching" loading-text="Loading customers..." hover>
                     <template #item.name="{ item }">
                         <div class="d-flex align-center py-2">
                             <v-avatar color="primary" size="36" class="mr-3">{{ item.name?.charAt(0) || '?' }}</v-avatar>
