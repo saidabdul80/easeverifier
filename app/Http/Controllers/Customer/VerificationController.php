@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\VerificationRequest;
 use App\Models\VerificationService;
+use App\Services\BlockedAttemptLogger;
 use App\Services\ResultVerify\ResultFactory;
 use App\Services\ResultVerify\ResultGates\NbaisResult;
 use App\Services\ResultVerify\ResultVerificationEngine;
@@ -116,6 +117,8 @@ class VerificationController extends Controller
         $walletBalance = $branch?->wallet?->total_balance ?? $request->user()->wallet?->total_balance ?? 0;
 
         if ($walletBalance < $price) {
+            app(BlockedAttemptLogger::class)->record($request, $request->user(), 'INSUFFICIENT_FUNDS', 'Insufficient wallet balance. Please fund your wallet.', 422, 'web', $branch?->id);
+
             return back()->withErrors(['search_parameter' => 'Insufficient wallet balance. Please fund your wallet.']);
         }
 
@@ -421,6 +424,8 @@ class VerificationController extends Controller
         $walletBalance = $branch?->wallet?->total_balance ?? $request->user()->wallet?->total_balance ?? 0;
 
         if ($walletBalance < $price) {
+            app(BlockedAttemptLogger::class)->record($request, $request->user(), 'INSUFFICIENT_FUNDS', 'Insufficient wallet balance. Please fund your wallet.', 422, 'web', $branch?->id);
+
             return back()->withErrors(['result' => 'Insufficient wallet balance. Please fund your wallet.']);
         }
 

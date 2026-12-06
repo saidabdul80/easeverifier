@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Models\ApiKey;
 use App\Models\ApiLog;
+use App\Services\BlockedAttemptLogger;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,7 +41,28 @@ class ApiAuthentication
             return $this->unauthorized('Account is inactive');
         }
 
+        $recentRequests = ApiLog::where('user_id', $apiKey->user_id)
+            ->where('direction', 'inbound')
+            ->where('endpoint', 'not like', 'customer/%')
+            ->where('created_at', '>=', now()->subMinute())
+            ->count();
+
+        if ($recentRequests >= ($apiKey->rate_limit ?? 100)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Rate limit exceeded',
+                'error_code' => 'RATE_LIMIT_EXCEEDED',
+            ], 429);
+        }
+
         if (! $apiKey->user->customer?->hasApprovedKyc()) {
+            app(BlockedAttemptLogger::class)->record(
+                $request, $apiKey->user, 'KYC_APPROVAL_REQUIRED',
+                'Complete KYC and obtain admin approval before using the API.',
+                403, 'api', $apiKey->branch_id,
+            );
+            $apiKey->markAsUsed();
+
             return response()->json([
                 'success' => false,
                 'error' => 'Complete KYC and obtain admin approval before using the API.',
@@ -52,22 +75,8 @@ class ApiAuthentication
             return $this->unauthorized('IP address not allowed');
         }
 
-        // Check rate limiting
-        $recentRequests = ApiLog::where('user_id', $apiKey->user_id)
-            ->where('direction', 'inbound')
-            ->where('created_at', '>=', now()->subMinute())
-            ->count();
-
-        if ($recentRequests >= ($apiKey->rate_limit ?? 100)) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Rate limit exceeded',
-                'error_code' => 'RATE_LIMIT_EXCEEDED',
-            ], 429);
-        }
-
         // Log the API request
-        ApiLog::create([
+        $log = ApiLog::create([
             'user_id' => $apiKey->user_id,
             'branch_id' => $apiKey->branch_id,
             'direction' => 'inbound',
@@ -88,7 +97,13 @@ class ApiAuthentication
             'branch' => $apiKey->branch,
         ]);
 
-        return $next($request);
+        $response = $next($request);
+
+        if ($response instanceof JsonResponse && ($response->getData(true)['error_code'] ?? null) === 'INSUFFICIENT_FUNDS') {
+            app(BlockedAttemptLogger::class)->markBlocked($log, 'INSUFFICIENT_FUNDS', 'Insufficient wallet balance. Please fund your wallet.', $response->getStatusCode(), 'api');
+        }
+
+        return $response;
     }
 
     protected function unauthorized(string $message): Response

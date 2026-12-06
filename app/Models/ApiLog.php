@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ApiLog extends Model
 {
     use HasFactory;
+
+    public function scopeBlocked(Builder $query): Builder
+    {
+        return $query->where('direction', 'inbound')->where('response_body->outcome', 'blocked');
+    }
 
     protected $fillable = [
         'user_id',

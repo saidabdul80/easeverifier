@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\CustomerLifecycleService;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
 use RuntimeException;
@@ -24,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(Registered::class, function (Registered $event): void {
+            if ($event->user instanceof User && $event->user->isCustomer()) {
+                app(CustomerLifecycleService::class)->record($event->user, 'welcome');
+            }
+        });
+
         Passport::tokensCan([
             'mcp:use' => 'Use the EaseVerifier MCP connector',
         ]);

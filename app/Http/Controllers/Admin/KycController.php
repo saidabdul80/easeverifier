@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ReviewCustomerKycRequest;
 use App\Models\Customer;
 use App\Models\CustomerKycSubmission;
+use App\Services\CustomerLifecycleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ class KycController extends Controller
 
     public function review(ReviewCustomerKycRequest $request, CustomerKycSubmission $submission): RedirectResponse
     {
-        DB::transaction(function () use ($request, $submission) {
+        $reviewedSubmission = DB::transaction(function () use ($request, $submission) {
             $customer = Customer::query()->whereKey($submission->customer_id)->lockForUpdate()->firstOrFail();
             $lockedSubmission = CustomerKycSubmission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
 
@@ -75,7 +76,15 @@ class KycController extends Controller
                 'rejection_reason' => $approved ? null : $request->validated('rejection_reason'),
             ]);
             $customer->forceFill(['kyc_approved' => $approved ? $reviewedAt : null])->save();
+
+            return $lockedSubmission;
         });
+
+        app(CustomerLifecycleService::class)->record(
+            $reviewedSubmission->customer->user,
+            'kyc_'.$reviewedSubmission->status(),
+            $reviewedSubmission,
+        );
 
         return back()->with('success', $request->validated('decision') === 'approve' ? 'KYC approved. API access is now available.' : 'KYC rejected. The customer can correct and resubmit it.');
     }

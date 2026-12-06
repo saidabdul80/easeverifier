@@ -58,8 +58,9 @@ const headers = [
     { title: 'Customer', key: 'name' },
     { title: 'Company', key: 'company' },
     { title: 'Wallet Balance', key: 'balance' },
-    { title: 'Status', key: 'status' },
+    { title: 'Account status', key: 'status' },
     { title: 'KYC Status', key: 'kyc_status' },
+    { title: 'Blocked attempts', key: 'blocked_attempts' },
     { title: 'Joined', key: 'created_at' },
     { title: 'Actions', key: 'actions', sortable: false },
 ];
@@ -102,6 +103,13 @@ const headers = [
                     </template>
                     <template #item.kyc_status="{ item }">
                         <v-chip :color="kycStatus(item.kyc_status).color" :prepend-icon="kycStatus(item.kyc_status).icon" variant="tonal" size="small">{{ kycStatus(item.kyc_status).label }}</v-chip>
+                    </template>
+                    <template #item.blocked_attempts="{ item }">
+                        <v-btn v-if="item.blocked_attempts_count" variant="text" color="warning" size="small" :href="`/admin/customers/${item.id}#blocked-attempts`">
+                            {{ item.blocked_attempts_count }} blocked
+                        </v-btn>
+                        <span v-else class="text-grey">0</span>
+                        <div v-if="item.last_blocked_at" class="text-caption text-grey">{{ new Date(item.last_blocked_at).toLocaleString() }}</div>
                     </template>
                     <template #item.created_at="{ item }">
                         {{ new Date(item.created_at).toLocaleDateString() }}

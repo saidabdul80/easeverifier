@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SubmitCustomerKycRequest;
 use App\Models\Customer;
 use App\Models\CustomerKycSubmission;
+use App\Services\CustomerLifecycleService;
 use App\Support\KycQuestionnaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class KycController extends Controller
         $storedPaths = [];
 
         try {
-            DB::transaction(function () use ($request, &$storedPaths) {
+            $submission = DB::transaction(function () use ($request, &$storedPaths) {
                 $customer = Customer::query()->whereKey($request->user()->customer->id)->lockForUpdate()->firstOrFail();
                 $latest = $customer->latestKycSubmission;
 
@@ -79,7 +80,7 @@ class KycController extends Controller
                     $documents[$field['key']] = ['path' => $path, 'name' => $file->getClientOriginalName(), 'label' => $field['label']];
                 }
 
-                $customer->kycSubmissions()->create([
+                return $customer->kycSubmissions()->create([
                     'questions' => KycQuestionnaire::sections($business),
                     'answers' => [...$request->validated('answers'), 'declaration' => true],
                     'documents' => $documents,
@@ -90,6 +91,8 @@ class KycController extends Controller
             Storage::disk('local')->delete($storedPaths);
             throw $exception;
         }
+
+        app(CustomerLifecycleService::class)->record($request->user(), 'kyc_submitted', $submission);
 
         return to_route('customer.kyc.index')->with('success', 'KYC submitted for admin review.');
     }

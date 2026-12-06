@@ -140,7 +140,7 @@ const copyToClipboard = async (text: string) => {
                                 <v-icon size="16">mdi-content-copy</v-icon>
                             </v-btn>
                         </div>
-                        <div class="text-caption text-grey mt-2">Last used: {{ key.last_used_at || 'Never' }}</div>
+                        <div class="text-caption text-grey mt-2">Last request: {{ key.last_used_at || 'Never' }}</div>
                         <div class="text-caption text-grey">Created: {{ key.created_at }}</div>
                     </v-card-text>
                     <v-divider />
@@ -159,7 +159,7 @@ const copyToClipboard = async (text: string) => {
                         <th>Key</th>
                         <th>Environment</th>
                         <th>Status</th>
-                        <th>Last Used</th>
+                        <th>Last Request</th>
                         <th>Created</th>
                         <th class="text-right">Actions</th>
                     </tr>

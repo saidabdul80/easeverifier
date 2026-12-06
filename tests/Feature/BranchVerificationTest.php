@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
+    expect(config('database.default'))->toBe('sqlite')
+        ->and(config('database.connections.sqlite.database'))->toBe(':memory:');
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
     $this->withoutMiddleware(ValidateCsrfToken::class);
 });
 

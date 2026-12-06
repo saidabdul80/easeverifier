@@ -215,8 +215,10 @@ it('blocks existing and branch api keys until kyc has been approved', function (
     $this->withHeader('Authorization', 'Bearer '.$key->getBearerToken())->postJson('/api/v1/verify/nin', ['nin' => '11111111111', 'consent' => true])
         ->assertForbidden()->assertJsonPath('error_code', 'KYC_APPROVAL_REQUIRED');
     Http::assertNothingSent();
-    expect($key->fresh()->last_used_at)->toBeNull()
-        ->and(ApiLog::count())->toBe(0)->and(VerificationRequest::count())->toBe(0)
+    expect($key->fresh()->last_used_at)->not->toBeNull()
+        ->and(ApiLog::query()->blocked()->count())->toBe(1)
+        ->and(ApiLog::query()->sole()->response_body['code'])->toBe('KYC_APPROVAL_REQUIRED')
+        ->and(VerificationRequest::count())->toBe(0)
         ->and((float) $user->wallet->fresh()->total_balance)->toBe($balance);
 })->with([
     'live not submitted' => ['live', false, false],

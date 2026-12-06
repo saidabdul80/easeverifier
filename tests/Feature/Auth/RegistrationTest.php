@@ -32,7 +32,10 @@ test('new users can register and are redirected to the dashboard without otp ver
     $this->assertAuthenticatedAs($user);
     $response->assertRedirect(route('dashboard', absolute: false));
 
-    Notification::assertNothingSent();
+    Notification::assertSentToTimes($user, \App\Notifications\CustomerLifecycleNotification::class, 1);
+    Notification::assertNotSentTo($user, \App\Notifications\VerifyEmailOtpNotification::class);
+
+    $this->assertDatabaseHas('customer_lifecycle_emails', ['user_id' => $user->id, 'kind' => 'welcome']);
 
     expect($user->email_verification_otp)->toBeNull()
         ->and($user->email_verification_otp_expires_at)->toBeNull()

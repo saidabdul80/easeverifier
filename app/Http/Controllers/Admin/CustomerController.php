@@ -12,6 +12,7 @@ use App\Models\PaystackGatewayAccount;
 use App\Models\ResultPinProduct;
 use App\Models\User;
 use App\Models\VerificationService;
+use App\Services\CustomerLifecycleService;
 use App\Services\PaystackGatewayResolver;
 use App\Services\PaystackService;
 use Illuminate\Http\Request;
@@ -27,6 +28,8 @@ class CustomerController extends Controller
     public function index(Request $request)
     {
         $customers = User::role('customer')
+            ->withCount(['apiLogs as blocked_attempts_count' => fn ($query) => $query->blocked()])
+            ->withMax(['apiLogs as last_blocked_at' => fn ($query) => $query->blocked()], 'created_at')
             ->with([
                 'customer.latestKycSubmission' => fn ($query) => $query->select([
                     'customer_kyc_submissions.id',
@@ -90,7 +93,7 @@ class CustomerController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $user = DB::transaction(function () use ($validated) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -115,7 +118,11 @@ class CustomerController extends Controller
                 'use_case' => $validated['account_type'] === 'business' ? ($validated['use_case'] ?? null) : null,
                 'expected_monthly_volume' => $validated['account_type'] === 'business' ? ($validated['expected_monthly_volume'] ?? null) : null,
             ]);
+
+            return $user;
         });
+
+        app(CustomerLifecycleService::class)->record($user, 'welcome');
 
         return redirect()->route('admin.customers.index')
             ->with('success', 'Customer created successfully.');
@@ -186,6 +193,18 @@ class CustomerController extends Controller
         return Inertia::render('Admin/Customers/Show', [
             'customer' => $customer,
             'verificationStats' => $verificationStats,
+            'blockedAttemptsCount' => $customer->apiLogs()->blocked()->count(),
+            'recentBlockedAttempts' => $customer->apiLogs()->blocked()->latest('id')->limit(20)->get()
+                ->map(fn ($log) => [
+                    'id' => $log->id,
+                    'source' => $log->response_body['source'] ?? 'api',
+                    'endpoint' => $log->endpoint,
+                    'code' => $log->response_body['code'] ?? null,
+                    'message' => $log->response_body['message'] ?? null,
+                    'response_status' => $log->response_status,
+                    'branch_id' => $log->branch_id,
+                    'created_at' => $log->created_at->toIso8601String(),
+                ]),
             'services' => $services,
             'customPricing' => $customPricing,
             'resultPinProducts' => $resultPinProducts,

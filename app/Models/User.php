@@ -168,6 +168,11 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->hasMany(ApiKey::class);
     }
 
+    public function apiLogs(): HasMany
+    {
+        return $this->hasMany(ApiLog::class);
+    }
+
     /**
      * Get the user's branches.
      */

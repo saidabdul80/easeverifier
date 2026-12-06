@@ -7,6 +7,8 @@ const props = defineProps<{
     user: { name: string; email: string };
     customer: any;
     verificationStats?: any;
+    blockedAttemptsCount?: number;
+    recentBlockedAttempts?: Array<{ id: number; source: string; endpoint: string; code: string | null; message: string | null; response_status: number; branch_id: number | null; created_at: string }>;
     services?: any[];
     customPricing?: any;
     resultPinProducts?: any[];
@@ -680,6 +682,25 @@ onMounted(loadPaystackBanks);
                         </v-card-text></v-card>
                     </v-col>
                 </v-row>
+
+                <v-card id="blocked-attempts" class="mb-4">
+                    <v-card-title>Blocked attempts ({{ blockedAttemptsCount || 0 }})</v-card-title>
+                    <v-card-text>
+                        <p class="text-body-2 text-grey mb-3">Requests stopped before verification, shown separately from verification totals. Latest 20 attempts.</p>
+                        <v-table v-if="recentBlockedAttempts?.length" density="comfortable">
+                            <thead><tr><th>When</th><th>Channel</th><th>Request</th><th>Reason</th></tr></thead>
+                            <tbody>
+                                <tr v-for="attempt in recentBlockedAttempts" :key="attempt.id">
+                                    <td>{{ new Date(attempt.created_at).toLocaleString() }}</td>
+                                    <td>{{ attempt.source.toUpperCase() }}</td>
+                                    <td>{{ attempt.endpoint }}<div v-if="attempt.branch_id" class="text-caption text-grey">Branch #{{ attempt.branch_id }}</div></td>
+                                    <td><v-chip size="small" color="warning" variant="tonal">{{ attempt.code }}</v-chip><div class="text-caption mt-1">{{ attempt.message }}</div></td>
+                                </tr>
+                            </tbody>
+                        </v-table>
+                        <p v-else class="text-body-2 text-grey">No blocked attempts recorded.</p>
+                    </v-card-text>
+                </v-card>
 
                 <v-card>
                     <v-card-title>Custom Pricing</v-card-title>
