@@ -233,7 +233,7 @@ it('shows users, recipes and feedback to admins', function () {
 
     $this->get('/admin/naija-kitchen?search=bola')->assertInertia(fn (Assert $page) => $page->has('users.data', 1));
     $this->get('/admin/naija-kitchen?tab=recipes')->assertInertia(fn (Assert $page) => $page
-        ->where('recipes.0.title', 'Jollof Rice')->where('recipes.0.views', 2)->where('recipes.0.likes', 1)->where('recipes.0.average', 4));
+        ->where('recipes.0.title', 'Jollof Rice (Nigerian Party Jollof)')->where('recipes.0.views', 2)->where('recipes.0.likes', 1)->where('recipes.0.average', 4));
     $this->get('/admin/naija-kitchen?tab=feedback&status=new')->assertInertia(fn (Assert $page) => $page
         ->has('feedback.data', 1)->where('feedback.data.0.user.name', 'Ada Obi'));
     $this->get("/admin/naija-kitchen/users/{$user->id}")->assertInertia(fn (Assert $page) => $page

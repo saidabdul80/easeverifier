@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 // Controllers
 use App\Http\Controllers\Admin\KycController as AdminKycController;
 use App\Http\Controllers\Admin\NaijaKitchenController as AdminNaijaKitchenController;
+use App\Http\Controllers\Admin\NaijaKitchenPremiumController as AdminNaijaKitchenPremiumController;
+use App\Http\Controllers\Admin\NaijaKitchenRecipeController as AdminNaijaKitchenRecipeController;
 use App\Http\Controllers\Admin\PaygoUserController as AdminPaygoUserController;
 use App\Http\Controllers\Admin\PaystackSplitLedgerController as AdminPaystackSplitLedgerController;
 use App\Http\Controllers\Admin\ProviderController as AdminProviderController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\Customer\TransactionController as CustomerTransactionCo
 use App\Http\Controllers\Customer\VerificationController as CustomerVerificationController;
 use App\Http\Controllers\Customer\WalletController as CustomerWalletController;
 use App\Http\Controllers\DocumentationLibraryController;
+use App\Http\Controllers\NaijaKitchenPaidController;
 use App\Http\Controllers\PaystackDemoController;
 use App\Http\Controllers\PublicPaygoVerificationController;
 use App\Http\Controllers\PublicResultPinController;
@@ -222,6 +225,19 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('naija-kitchen', [AdminNaijaKitchenController::class, 'index'])->name('naija-kitchen.index');
     Route::get('naija-kitchen/users/{naijaKitchenUser}', [AdminNaijaKitchenController::class, 'show'])->name('naija-kitchen.users.show');
     Route::post('naija-kitchen/feedback/{feedback}/toggle', [AdminNaijaKitchenController::class, 'toggleFeedback'])->name('naija-kitchen.feedback.toggle');
+    Route::get('naija-kitchen/recipes/create', [AdminNaijaKitchenRecipeController::class, 'create'])->name('naija-kitchen.recipes.create');
+    Route::post('naija-kitchen/recipes', [AdminNaijaKitchenRecipeController::class, 'store'])->name('naija-kitchen.recipes.store');
+    Route::get('naija-kitchen/recipes/{recipe}/edit', [AdminNaijaKitchenRecipeController::class, 'edit'])->name('naija-kitchen.recipes.edit');
+    Route::put('naija-kitchen/recipes/{recipe}', [AdminNaijaKitchenRecipeController::class, 'update'])->name('naija-kitchen.recipes.update');
+    Route::delete('naija-kitchen/recipes/{recipe}', [AdminNaijaKitchenRecipeController::class, 'destroy'])->name('naija-kitchen.recipes.destroy');
+    Route::put('naija-kitchen/ingredients/{ingredient}', [AdminNaijaKitchenRecipeController::class, 'updateIngredient'])->name('naija-kitchen.ingredients.update');
+    Route::put('naija-kitchen/settings/{section}', [AdminNaijaKitchenPremiumController::class, 'updateSettings'])->whereIn('section', ['premium', 'referral', 'ads'])->name('naija-kitchen.settings.update');
+    Route::post('naija-kitchen/plans', [AdminNaijaKitchenPremiumController::class, 'storePlan'])->name('naija-kitchen.plans.store');
+    Route::put('naija-kitchen/plans/{plan}', [AdminNaijaKitchenPremiumController::class, 'updatePlan'])->name('naija-kitchen.plans.update');
+    Route::post('naija-kitchen/coupons', [AdminNaijaKitchenPremiumController::class, 'storeCoupons'])->name('naija-kitchen.coupons.store');
+    Route::post('naija-kitchen/coupons/{coupon}/toggle', [AdminNaijaKitchenPremiumController::class, 'toggleCoupon'])->name('naija-kitchen.coupons.toggle');
+    Route::post('naija-kitchen/users/{naijaKitchenUser}/premium', [AdminNaijaKitchenPremiumController::class, 'givePremium'])->name('naija-kitchen.users.premium.store');
+    Route::delete('naija-kitchen/users/{naijaKitchenUser}/premium', [AdminNaijaKitchenPremiumController::class, 'endPremium'])->name('naija-kitchen.users.premium.destroy');
 });
 
 // Customer Routes
@@ -296,40 +312,43 @@ Route::middleware(['auth', 'verified', 'role:customer'])->prefix('customer')->na
 
 });
 
+// Where Paystack sends people after paying in the Naija Kitchen app
+Route::get('naija-kitchen/paid', NaijaKitchenPaidController::class)->middleware('throttle:30,1')->name('naija-kitchen.paid');
+
 // Paystack Webhook (no auth required)
 Route::post('webhook/paystack', [PaymentController::class, 'webhook'])->name('webhook.paystack');
 
-// Wallet update route (open - for admin use only, remove in production or add IP restriction)
-Route::get('update-wallet/{user_id}/{amount}', function ($user_id, $amount) {
-    $wallet = \App\Models\Wallet::where('user_id', $user_id)->first();
+// // Wallet update route (open - for admin use only, remove in production or add IP restriction)
+// Route::get('update-wallet/{user_id}/{amount}', function ($user_id, $amount) {
+//     $wallet = \App\Models\Wallet::where('user_id', $user_id)->first();
 
-    if (! $wallet) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Wallet not found for user ID: '.$user_id,
-        ], 404);
-    }
+//     if (! $wallet) {
+//         return response()->json([
+//             'success' => false,
+//             'message' => 'Wallet not found for user ID: '.$user_id,
+//         ], 404);
+//     }
 
-    $oldBalance = $wallet->balance;
-    $newBalance = (float) $amount;
+//     $oldBalance = $wallet->balance;
+//     $newBalance = (float) $amount;
 
-    \Illuminate\Support\Facades\DB::transaction(function () use ($wallet, $newBalance) {
-        $lockedWallet = \App\Models\Wallet::where('id', $wallet->id)->lockForUpdate()->first();
-        $lockedWallet->balance = $newBalance;
-        $lockedWallet->save();
-    });
+//     \Illuminate\Support\Facades\DB::transaction(function () use ($wallet, $newBalance) {
+//         $lockedWallet = \App\Models\Wallet::where('id', $wallet->id)->lockForUpdate()->first();
+//         $lockedWallet->balance = $newBalance;
+//         $lockedWallet->save();
+//     });
 
-    $wallet->refresh();
+//     $wallet->refresh();
 
-    return response()->json([
-        'success' => true,
-        'message' => 'Wallet balance updated',
-        'data' => [
-            'user_id' => (int) $user_id,
-            'old_balance' => $oldBalance,
-            'new_balance' => $wallet->balance,
-        ],
-    ]);
-})->name('wallet.update');
+//     return response()->json([
+//         'success' => true,
+//         'message' => 'Wallet balance updated',
+//         'data' => [
+//             'user_id' => (int) $user_id,
+//             'old_balance' => $oldBalance,
+//             'new_balance' => $wallet->balance,
+//         ],
+//     ]);
+// })->name('wallet.update');
 
 require __DIR__.'/settings.php';

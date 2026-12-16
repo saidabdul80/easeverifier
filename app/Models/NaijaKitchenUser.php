@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -18,13 +20,13 @@ class NaijaKitchenUser extends Model
 
     public const TOKEN_LIFETIME_DAYS = 180;
 
-    protected $fillable = ['google_id', 'name', 'email', 'avatar_url', 'app_version', 'last_seen_at'];
+    protected $fillable = ['google_id', 'name', 'email', 'avatar_url', 'app_version', 'last_seen_at', 'referred_by_id', 'referral_rewarded_at'];
 
     protected $hidden = ['google_id'];
 
     protected function casts(): array
     {
-        return ['last_seen_at' => 'datetime'];
+        return ['last_seen_at' => 'datetime', 'referral_rewarded_at' => 'datetime', 'premium_until' => 'datetime'];
     }
 
     public function tokens(): HasMany
@@ -45,6 +47,31 @@ class NaijaKitchenUser extends Model
     public function feedback(): HasMany
     {
         return $this->hasMany(NaijaKitchenFeedback::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(NaijaKitchenSubscription::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(NaijaKitchenPayment::class);
+    }
+
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by_id');
+    }
+
+    /**
+     * When Premium runs out, or null without Premium.
+     */
+    public function premiumUntil(): ?Carbon
+    {
+        $until = $this->subscriptions()->where('ends_at', '>', now())->max('ends_at');
+
+        return $until ? Carbon::parse($until) : null;
     }
 
     /**

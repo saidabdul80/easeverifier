@@ -1,0 +1,156 @@
+<?php
+
+use App\Models\NaijaKitchenEvent;
+use App\Models\NaijaKitchenIngredient;
+use App\Models\NaijaKitchenRecipe;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
+
+if (getenv('DB_CONNECTION') !== 'sqlite' || getenv('DB_DATABASE') !== ':memory:') {
+    throw new RuntimeException('Naija Kitchen tests require sqlite :memory: before Laravel boots.');
+}
+
+uses(RefreshDatabase::class);
+
+const CATALOGUE = '/api/naija-kitchen/v1/catalogue';
+
+function recipeInput(array $changes = []): array
+{
+    return [
+        'title' => 'Ofe Nsala (White Soup)', 'local_name' => null, 'category' => 'Soups', 'origin' => 'Igbo', 'region' => 'South East',
+        'minutes' => 50, 'serves_amount' => '4–6', 'serves_label' => 'Serves', 'about' => 'A light soup.', 'storage' => null,
+        'ingredients' => ['1 medium catfish', '4 slices of yam', 'Utazi leaves (optional)'],
+        'steps' => [['title' => 'Boil', 'text' => 'Boil the yam until soft.'], ['title' => null, 'text' => 'Add the fish.']],
+        'serve_with' => ['Pounded yam'], 'tips' => [], 'roles' => ['soup'],
+        'items' => [
+            ['name' => 'catfish', 'kind' => 'main', 'swaps' => ['Chicken', 'CATFISH', 'chicken']],
+            ['name' => 'Yam', 'kind' => 'need', 'swaps' => null],
+            ['name' => 'nsala spice', 'kind' => 'opt', 'swaps' => []],
+        ],
+        'status' => 'published',
+        ...$changes,
+    ];
+}
+
+beforeEach(function () {
+    $this->withoutVite();
+    Cache::flush();
+    Role::findOrCreate('admin');
+    $this->admin = tap(User::factory()->create())->assignRole('admin');
+});
+
+it('starts with the recipes that ship in the app, unchanged', function () {
+    $shipped = json_decode(file_get_contents(database_path('data/naija-kitchen-recipes.json')), true);
+    $sent = $this->getJson(CATALOGUE)->assertSuccessful()->assertJsonPath('data.changed', true)->json('data');
+
+    expect($sent['schema'])->toBe($shipped['schema'])
+        ->and($sent['cats'])->toBe($shipped['cats'])
+        ->and($sent['ingredients'])->toBe($shipped['ingredients'])
+        ->and(count($sent['recipes']))->toBe(97);
+
+    foreach ($shipped['recipes'] as $index => $recipe) {
+        expect(array_diff_key($sent['recipes'][$index], ['hidden' => 1]))->toEqual($recipe);
+    }
+});
+
+it('sends recipes only when something has changed', function () {
+    $version = $this->getJson(CATALOGUE)->json('data.version');
+    $this->getJson(CATALOGUE.'?version='.$version)->assertExactJson(['success' => true, 'data' => ['changed' => false, 'version' => $version]]);
+
+    NaijaKitchenRecipe::query()->firstWhere('recipe_id', 'r128')->update(['minutes' => 91]);
+
+    $this->getJson(CATALOGUE.'?version='.$version)->assertJsonPath('data.changed', true);
+});
+
+it('lets an admin add a food that reaches the app', function () {
+    $this->actingAs($this->admin)->post('/admin/naija-kitchen/recipes', recipeInput())
+        ->assertSessionHasNoErrors()->assertRedirect('/admin/naija-kitchen?tab=recipes');
+
+    $sent = collect($this->getJson(CATALOGUE)->json('data.recipes'))->last();
+
+    expect($sent)->id->toBe('r1000')->n->toBe(1000)->title->toBe('Ofe Nsala (White Soup)')->hidden->toBeFalse()->local->toBe('')
+        ->steps->toBe([['Boil', 'Boil the yam until soft.'], ['', 'Add the fish.']])
+        ->items->toBe([['n' => 'Catfish', 'k' => 'main', 's' => ['Chicken']], ['n' => 'Yam', 'k' => 'need'], ['n' => 'Nsala spice', 'k' => 'opt']])
+        ->and(NaijaKitchenIngredient::query()->where('name', 'Nsala spice')->value('group'))->toBe('Other')
+        ->and(NaijaKitchenIngredient::query()->where('name', 'like', 'catfish')->count())->toBe(1);
+
+    $this->post('/admin/naija-kitchen/recipes', recipeInput(['title' => 'Second']));
+    expect(NaijaKitchenRecipe::query()->firstWhere('title', 'Second')->recipe_id)->toBe('r1001');
+});
+
+it('keeps drafts out of the app and lets them be unfinished', function () {
+    $empty = ['ingredients' => [], 'steps' => [], 'items' => [], 'minutes' => null, 'status' => 'draft'];
+    $this->actingAs($this->admin)->post('/admin/naija-kitchen/recipes', recipeInput($empty))->assertSessionHasNoErrors();
+
+    $draft = NaijaKitchenRecipe::query()->firstWhere('status', 'draft');
+    expect($this->getJson(CATALOGUE)->json('data.recipes'))->toHaveCount(97);
+
+    $this->put("/admin/naija-kitchen/recipes/{$draft->id}", recipeInput([...$empty, 'status' => 'published']))
+        ->assertSessionHasErrors(['ingredients', 'steps', 'items', 'minutes']);
+
+    $this->delete("/admin/naija-kitchen/recipes/{$draft->id}")->assertRedirect();
+    expect($draft->fresh())->toBeNull();
+});
+
+it('hides a published recipe without removing it from phones', function () {
+    $recipe = NaijaKitchenRecipe::query()->firstWhere('recipe_id', 'r128');
+    $this->actingAs($this->admin);
+
+    $this->put("/admin/naija-kitchen/recipes/{$recipe->id}", recipeInput(['status' => 'hidden']))->assertSessionHasNoErrors();
+    expect(collect($this->getJson(CATALOGUE)->json('data.recipes'))->firstWhere('id', 'r128')['hidden'])->toBeTrue();
+
+    $this->put("/admin/naija-kitchen/recipes/{$recipe->id}", recipeInput(['status' => 'draft']))->assertSessionHasErrors('status');
+    $this->delete("/admin/naija-kitchen/recipes/{$recipe->id}")->assertSessionHas('error');
+    expect($recipe->fresh()->status)->toBe('hidden');
+});
+
+it('refuses recipes the app could not use', function (array $changes, string $error) {
+    $this->actingAs($this->admin)->post('/admin/naija-kitchen/recipes', recipeInput($changes))->assertSessionHasErrors($error);
+})->with([
+    'no main ingredient' => [['items' => [['name' => 'Yam', 'kind' => 'need', 'swaps' => []]]], 'items'],
+    'same item twice' => [['items' => [['name' => 'Yam', 'kind' => 'main', 'swaps' => []], ['name' => 'yam', 'kind' => 'need', 'swaps' => []]]], 'items.0.name'],
+    'unknown category' => [['category' => 'Pizza'], 'category'],
+    'unknown role' => [['roles' => ['dessert']], 'roles.0'],
+    'empty step' => [['steps' => [['title' => 'Boil', 'text' => '']]], 'steps.0.text'],
+    'items that are not a list' => [['items' => ['Yam']], 'items.0'],
+    'no cooking time' => [['minutes' => 0], 'minutes'],
+]);
+
+it('updates ingredient details used by the app', function () {
+    $salt = NaijaKitchenIngredient::query()->firstWhere('name', 'Salt');
+
+    $this->actingAs($this->admin)->put("/admin/naija-kitchen/ingredients/{$salt->id}", ['group' => 'Other', 'keeps_days' => 9, 'is_basic' => false])->assertSessionHasNoErrors();
+    expect(collect($this->getJson(CATALOGUE)->json('data.ingredients'))->firstWhere('name', 'Salt'))->toBe(['name' => 'Salt', 'group' => 'Other', 'days' => 9, 'basic' => false]);
+
+    $this->put("/admin/naija-kitchen/ingredients/{$salt->id}", ['group' => 'Nope', 'keeps_days' => 0, 'is_basic' => 'x'])->assertSessionHasErrors(['group', 'keeps_days', 'is_basic']);
+});
+
+it('lists recipes with usage and ingredients with use counts', function () {
+    NaijaKitchenEvent::factory()->create(['type' => 'recipe_cooked', 'recipe_id' => 'r128', 'recipe_title' => 'Jollof Rice']);
+    $this->actingAs($this->admin);
+
+    $this->get('/admin/naija-kitchen?tab=recipes')->assertInertia(fn (Assert $page) => $page
+        ->has('recipes', 97)
+        ->where('recipes', fn ($recipes) => collect($recipes)->firstWhere('recipe_id', 'r128')['cooked'] === 1));
+    $this->get('/admin/naija-kitchen?tab=ingredients')->assertInertia(fn (Assert $page) => $page
+        ->where('ingredients', fn ($ingredients) => collect($ingredients)->firstWhere('name', 'Egusi (melon seeds)')['recipes'] === 3));
+    $this->get('/admin/naija-kitchen/recipes/create')->assertInertia(fn (Assert $page) => $page->component('Admin/NaijaKitchen/RecipeForm')->where('recipe', null)->has('categories', 11));
+    $recipe = NaijaKitchenRecipe::query()->firstOrFail();
+    $this->get("/admin/naija-kitchen/recipes/{$recipe->id}/edit")->assertInertia(fn (Assert $page) => $page->where('recipe.title', $recipe->title));
+});
+
+it('keeps recipe editing away from everyone but admins', function () {
+    $recipe = NaijaKitchenRecipe::query()->firstOrFail();
+    $this->post('/admin/naija-kitchen/recipes', recipeInput())->assertRedirect('/login');
+
+    Role::findOrCreate('customer');
+    $this->actingAs(tap(User::factory()->create())->assignRole('customer'));
+    $this->get('/admin/naija-kitchen/recipes/create')->assertForbidden();
+    $this->post('/admin/naija-kitchen/recipes', recipeInput())->assertForbidden();
+    $this->put("/admin/naija-kitchen/recipes/{$recipe->id}", recipeInput())->assertForbidden();
+    $this->delete("/admin/naija-kitchen/recipes/{$recipe->id}")->assertForbidden();
+    expect(NaijaKitchenRecipe::query()->count())->toBe(97);
+});

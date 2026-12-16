@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\DedicatedVirtualAccount;
+use App\Models\NaijaKitchenPayment;
 use App\Models\PaygoVerificationIntent;
 use App\Models\Transaction;
+use App\Services\NaijaKitchen\KitchenCheckout;
 use App\Services\Paygo\PaygoPaymentService;
 use App\Services\Paygo\PaygoVerificationService;
 use App\Services\PaystackService;
@@ -324,6 +326,16 @@ class PaymentController extends Controller
         $amount = $data['amount'] / 100; // Convert from kobo
         $channel = $data['channel'] ?? 'unknown';
         $customerEmail = $data['customer']['email'] ?? null;
+
+        if (str_starts_with($reference, NaijaKitchenPayment::PREFIX)) {
+            app(KitchenCheckout::class)->complete($reference, [
+                'amount' => $amount,
+                'currency' => $data['currency'] ?? null,
+                'channel' => $channel,
+            ]);
+
+            return;
+        }
 
         // Check if this is a DVA transfer
         if ($channel === 'dedicated_nuban') {

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\NaijaKitchen\AuthController as NaijaKitchenAuthController;
+use App\Http\Controllers\Api\NaijaKitchen\CatalogueController as NaijaKitchenCatalogueController;
+use App\Http\Controllers\Api\NaijaKitchen\CheckoutController as NaijaKitchenCheckoutController;
 use App\Http\Controllers\Api\NaijaKitchen\EventController as NaijaKitchenEventController;
 use App\Http\Controllers\Api\NaijaKitchen\FeedbackController as NaijaKitchenFeedbackController;
 use App\Http\Controllers\Api\NaijaKitchen\RecipeController as NaijaKitchenRecipeController;
@@ -37,6 +39,7 @@ Route::get('paygo/results/{reference}', [PublicPaygoVerificationController::clas
 Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(function () {
     Route::post('auth/google', [NaijaKitchenAuthController::class, 'google']);
     Route::get('recipes', [NaijaKitchenRecipeController::class, 'index']);
+    Route::get('catalogue', NaijaKitchenCatalogueController::class);
 
     Route::middleware('naija-kitchen.auth')->group(function () {
         Route::get('me', [NaijaKitchenAuthController::class, 'show']);
@@ -45,6 +48,9 @@ Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(f
         Route::put('recipes/{recipeId}/reaction', [NaijaKitchenRecipeController::class, 'react'])->where('recipeId', '[rb]\d{1,6}');
         Route::post('events', [NaijaKitchenEventController::class, 'store']);
         Route::post('feedback', [NaijaKitchenFeedbackController::class, 'store']);
+        Route::post('codes', [NaijaKitchenCheckoutController::class, 'useCode'])->middleware('throttle:naija-kitchen-codes');
+        Route::post('checkout', [NaijaKitchenCheckoutController::class, 'store'])->middleware('throttle:naija-kitchen-codes');
+        Route::get('payments/{payment:reference}', [NaijaKitchenCheckoutController::class, 'show']);
     });
 });
 

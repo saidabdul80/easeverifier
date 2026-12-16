@@ -42,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
             $request->bearerToken() ? Limit::perMinute(60)->by('naija-kitchen-token:'.hash('sha256', $request->bearerToken())) : null,
         ]));
 
+        // Stops someone guessing coupon codes
+        RateLimiter::for('naija-kitchen-codes', fn (Request $request): Limit => Limit::perMinute(12)->by('naija-kitchen-codes:'.hash('sha256', (string) $request->bearerToken())));
+
         Passport::tokensCan([
             'mcp:use' => 'Use the EaseVerifier MCP connector',
         ]);

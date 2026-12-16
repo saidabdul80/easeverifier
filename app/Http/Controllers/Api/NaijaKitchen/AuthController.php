@@ -7,6 +7,7 @@ use App\Http\Requests\NaijaKitchen\GoogleSignInRequest;
 use App\Models\NaijaKitchenReaction;
 use App\Models\NaijaKitchenUser;
 use App\Services\NaijaKitchen\GoogleIdTokenVerifier;
+use App\Services\NaijaKitchen\PremiumAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -14,6 +15,8 @@ use Throwable;
 
 class AuthController extends Controller
 {
+    public function __construct(private PremiumAccess $premium) {}
+
     public function google(GoogleSignInRequest $request, GoogleIdTokenVerifier $verifier): JsonResponse
     {
         try {
@@ -67,7 +70,7 @@ class AuthController extends Controller
     }
 
     /**
-     * @return array{user: array<string, string|null>, reactions: array<int, array<string, mixed>>}
+     * @return array{user: array<string, string|null>, reactions: array<int, array<string, mixed>>, access: array<string, mixed>}
      */
     private function account(NaijaKitchenUser $user): array
     {
@@ -76,6 +79,7 @@ class AuthController extends Controller
             'reactions' => $user->reactions()->get()
                 ->map(fn (NaijaKitchenReaction $reaction): array => $reaction->only(['recipe_id', 'liked', 'rating']))
                 ->all(),
+            'access' => $this->premium->state($user),
         ];
     }
 
