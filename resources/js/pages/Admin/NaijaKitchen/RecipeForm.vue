@@ -4,6 +4,7 @@ import MatchingItems, {
     type Kind,
 } from '@/components/NaijaKitchen/MatchingItems.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import RecipePhotoCard from './RecipePhotoCard.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -29,7 +30,9 @@ const props = defineProps<{
         roles: string[];
         items: { n: string; k: Kind; s?: string[] }[];
         status: Status;
+        photo_credit: string | null;
     } | null;
+    photoUrl: string | null;
     categories: string[];
     ingredients: { name: string; is_basic: boolean; swaps: string[] }[];
 }>();
@@ -87,7 +90,9 @@ const usualRoles: Record<string, string[]> = {
     'Breakfast & Quick Meals': ['breakfast'],
     'Meat & Fish': [],
     'Snacks & Small Chops': [],
+    'Cakes & Sweets': [],
     Drinks: [],
+    'Spices & Preserving': [],
 };
 if (!recipe)
     watch(
@@ -170,6 +175,7 @@ const destroy = () =>
             </div>
         </v-alert>
 
+        <RecipePhotoCard v-if="recipe" :recipe-id="recipe.id" :photo-url="photoUrl" :credit="recipe.photo_credit" class="mb-6" />
         <form @submit.prevent="save(isLive ? form.status : 'published')">
             <v-row>
                 <v-col cols="12" md="8">

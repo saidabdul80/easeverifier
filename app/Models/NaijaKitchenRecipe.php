@@ -31,7 +31,9 @@ class NaijaKitchenRecipe extends Model
         'Meat & Fish',
         'Breakfast & Quick Meals',
         'Snacks & Small Chops',
+        'Cakes & Sweets',
         'Drinks',
+        'Spices & Preserving',
     ];
 
     /** How the app may use the dish when it fills a timetable. */
@@ -93,6 +95,7 @@ class NaijaKitchenRecipe extends Model
             'role' => $this->roles,
             'items' => $this->items,
             'hidden' => $this->status === self::HIDDEN,
+            ...($this->photo ? ['photo' => url("/api/naija-kitchen/v1/photos/{$this->photo}.webp"), 'credit' => (string) $this->photo_credit] : []),
         ];
     }
 }

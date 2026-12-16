@@ -43,16 +43,19 @@ beforeEach(function () {
 });
 
 it('starts with the recipes that ship in the app, unchanged', function () {
-    $shipped = json_decode(file_get_contents(database_path('data/naija-kitchen-recipes.json')), true);
+    $read = fn (string $file): array => json_decode(file_get_contents(database_path("data/{$file}.json")), true);
+    [$first, $more] = [$read('naija-kitchen-recipes'), $read('naija-kitchen-more-recipes')];
+    $shipped = [...$more, 'ingredients' => [...$first['ingredients'], ...$more['ingredients']], 'recipes' => [...$first['recipes'], ...$more['recipes']]];
     $sent = $this->getJson(CATALOGUE)->assertSuccessful()->assertJsonPath('data.changed', true)->json('data');
 
     expect($sent['schema'])->toBe($shipped['schema'])
         ->and($sent['cats'])->toBe($shipped['cats'])
         ->and($sent['ingredients'])->toBe($shipped['ingredients'])
-        ->and(count($sent['recipes']))->toBe(97);
+        ->and(count($sent['recipes']))->toBe(459)
+        ->and(collect($sent['recipes'])->where('hidden', true)->pluck('id')->all())->toBe(['r329', 'r423']);
 
     foreach ($shipped['recipes'] as $index => $recipe) {
-        expect(array_diff_key($sent['recipes'][$index], ['hidden' => 1]))->toEqual($recipe);
+        expect($sent['recipes'][$index])->toEqual(['hidden' => false, ...$recipe]);
     }
 });
 
@@ -86,7 +89,7 @@ it('keeps drafts out of the app and lets them be unfinished', function () {
     $this->actingAs($this->admin)->post('/admin/naija-kitchen/recipes', recipeInput($empty))->assertSessionHasNoErrors();
 
     $draft = NaijaKitchenRecipe::query()->firstWhere('status', 'draft');
-    expect($this->getJson(CATALOGUE)->json('data.recipes'))->toHaveCount(97);
+    expect($this->getJson(CATALOGUE)->json('data.recipes'))->toHaveCount(459);
 
     $this->put("/admin/naija-kitchen/recipes/{$draft->id}", recipeInput([...$empty, 'status' => 'published']))
         ->assertSessionHasErrors(['ingredients', 'steps', 'items', 'minutes']);
@@ -133,11 +136,11 @@ it('lists recipes with usage and ingredients with use counts', function () {
     $this->actingAs($this->admin);
 
     $this->get('/admin/naija-kitchen?tab=recipes')->assertInertia(fn (Assert $page) => $page
-        ->has('recipes', 97)
+        ->has('recipes', 459)
         ->where('recipes', fn ($recipes) => collect($recipes)->firstWhere('recipe_id', 'r128')['cooked'] === 1));
     $this->get('/admin/naija-kitchen?tab=ingredients')->assertInertia(fn (Assert $page) => $page
-        ->where('ingredients', fn ($ingredients) => collect($ingredients)->firstWhere('name', 'Egusi (melon seeds)')['recipes'] === 3));
-    $this->get('/admin/naija-kitchen/recipes/create')->assertInertia(fn (Assert $page) => $page->component('Admin/NaijaKitchen/RecipeForm')->where('recipe', null)->has('categories', 11));
+        ->where('ingredients', fn ($ingredients) => collect($ingredients)->firstWhere('name', 'Egusi (melon seeds)')['recipes'] === 19));
+    $this->get('/admin/naija-kitchen/recipes/create')->assertInertia(fn (Assert $page) => $page->component('Admin/NaijaKitchen/RecipeForm')->where('recipe', null)->has('categories', 13));
     $recipe = NaijaKitchenRecipe::query()->firstOrFail();
     $this->get("/admin/naija-kitchen/recipes/{$recipe->id}/edit")->assertInertia(fn (Assert $page) => $page->where('recipe.title', $recipe->title));
 });
@@ -152,5 +155,33 @@ it('keeps recipe editing away from everyone but admins', function () {
     $this->post('/admin/naija-kitchen/recipes', recipeInput())->assertForbidden();
     $this->put("/admin/naija-kitchen/recipes/{$recipe->id}", recipeInput())->assertForbidden();
     $this->delete("/admin/naija-kitchen/recipes/{$recipe->id}")->assertForbidden();
-    expect(NaijaKitchenRecipe::query()->count())->toBe(97);
+    expect(NaijaKitchenRecipe::query()->count())->toBe(459);
+});
+
+it('adds the rest of the cookbook without touching what an admin has changed', function () {
+    NaijaKitchenRecipe::query()->firstWhere('recipe_id', 'r128')->update(['title' => 'My Jollof']);
+    NaijaKitchenRecipe::query()->firstWhere('recipe_id', 'r5')->update(['title' => 'My Suya']);
+    NaijaKitchenRecipe::query()->firstWhere('recipe_id', 'r6')->delete();
+    NaijaKitchenIngredient::query()->firstWhere('name', 'Snails')->update(['name' => 'SNAILS', 'keeps_days' => 9]);
+
+    $migration = require database_path('migrations/2026_12_16_000004_add_more_naija_kitchen_recipes.php');
+    $migration->up();
+
+    expect(NaijaKitchenRecipe::query()->count())->toBe(459)
+        ->and(NaijaKitchenRecipe::query()->whereIn('recipe_id', ['r128', 'r5', 'r6'])->orderBy('number')->pluck('title')->all())->toBe(['My Suya', 'Asun (Spicy Smoked Goat Meat)', 'My Jollof'])
+        ->and(NaijaKitchenIngredient::query()->where('name', 'like', 'snails')->pluck('keeps_days')->all())->toBe([9]);
+});
+
+it('only uses listed ingredients, categories and roles in its recipes', function () {
+    $names = NaijaKitchenIngredient::query()->pluck('name');
+
+    foreach (NaijaKitchenRecipe::all() as $recipe) {
+        $used = collect($recipe->items)->flatMap(fn (array $item): array => [$item['n'], ...($item['s'] ?? [])]);
+
+        expect($used->diff($names)->all())->toBe([], $recipe->title)
+            ->and(NaijaKitchenRecipe::CATEGORIES)->toContain($recipe->category)
+            ->and(array_diff($recipe->roles, NaijaKitchenRecipe::ROLES))->toBe([])
+            ->and(collect($recipe->items)->contains('k', 'main'))->toBeTrue($recipe->title)
+            ->and($recipe->minutes)->toBeBetween(1, 43200);
+    }
 });

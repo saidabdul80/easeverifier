@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\NaijaKitchen\CatalogueController as NaijaKitchenCat
 use App\Http\Controllers\Api\NaijaKitchen\CheckoutController as NaijaKitchenCheckoutController;
 use App\Http\Controllers\Api\NaijaKitchen\EventController as NaijaKitchenEventController;
 use App\Http\Controllers\Api\NaijaKitchen\FeedbackController as NaijaKitchenFeedbackController;
+use App\Http\Controllers\Api\NaijaKitchen\PhotoController as NaijaKitchenPhotoController;
 use App\Http\Controllers\Api\NaijaKitchen\RecipeController as NaijaKitchenRecipeController;
+use App\Http\Controllers\Api\NaijaKitchen\ShareController as NaijaKitchenShareController;
 use App\Http\Controllers\Api\ResultPinController;
 use App\Http\Controllers\Api\ResultVerificationController;
 use App\Http\Controllers\Api\VerificationController;
@@ -40,6 +42,7 @@ Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(f
     Route::post('auth/google', [NaijaKitchenAuthController::class, 'google']);
     Route::get('recipes', [NaijaKitchenRecipeController::class, 'index']);
     Route::get('catalogue', NaijaKitchenCatalogueController::class);
+    Route::get('photos/{file}', NaijaKitchenPhotoController::class)->where('file', '[a-z0-9]{1,10}-[a-z0-9]{8}(-s)?\\.webp');
 
     Route::middleware('naija-kitchen.auth')->group(function () {
         Route::get('me', [NaijaKitchenAuthController::class, 'show']);
@@ -51,6 +54,15 @@ Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(f
         Route::post('codes', [NaijaKitchenCheckoutController::class, 'useCode'])->middleware('throttle:naija-kitchen-codes');
         Route::post('checkout', [NaijaKitchenCheckoutController::class, 'store'])->middleware('throttle:naija-kitchen-codes');
         Route::get('payments/{payment:reference}', [NaijaKitchenCheckoutController::class, 'show']);
+        Route::get('shares', [NaijaKitchenShareController::class, 'index']);
+        Route::post('shares/join', [NaijaKitchenShareController::class, 'redeem'])->middleware('throttle:naija-kitchen-codes');
+        Route::post('shares/{kind}', [NaijaKitchenShareController::class, 'start'])->whereIn('kind', ['plan', 'list']);
+        Route::put('shares/{board}', [NaijaKitchenShareController::class, 'update'])->whereNumber('board');
+        Route::delete('shares/{board}', [NaijaKitchenShareController::class, 'destroy'])->whereNumber('board');
+        Route::post('shares/{board}/code', [NaijaKitchenShareController::class, 'code'])->whereNumber('board');
+        Route::post('shares/{board}/members', [NaijaKitchenShareController::class, 'addMember'])->whereNumber('board')->middleware('throttle:naija-kitchen-codes');
+        Route::delete('shares/{board}/leave', [NaijaKitchenShareController::class, 'leave'])->whereNumber('board');
+        Route::delete('shares/{board}/members/{member}', [NaijaKitchenShareController::class, 'removeMember'])->whereNumber(['board', 'member']);
     });
 });
 

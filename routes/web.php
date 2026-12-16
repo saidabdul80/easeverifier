@@ -230,6 +230,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('naija-kitchen/recipes/{recipe}/edit', [AdminNaijaKitchenRecipeController::class, 'edit'])->name('naija-kitchen.recipes.edit');
     Route::put('naija-kitchen/recipes/{recipe}', [AdminNaijaKitchenRecipeController::class, 'update'])->name('naija-kitchen.recipes.update');
     Route::delete('naija-kitchen/recipes/{recipe}', [AdminNaijaKitchenRecipeController::class, 'destroy'])->name('naija-kitchen.recipes.destroy');
+    Route::post('naija-kitchen/recipes/{recipe}/photo', [AdminNaijaKitchenRecipeController::class, 'storePhoto'])->name('naija-kitchen.recipes.photo.store');
+    Route::delete('naija-kitchen/recipes/{recipe}/photo', [AdminNaijaKitchenRecipeController::class, 'destroyPhoto'])->name('naija-kitchen.recipes.photo.destroy');
     Route::put('naija-kitchen/ingredients/{ingredient}', [AdminNaijaKitchenRecipeController::class, 'updateIngredient'])->name('naija-kitchen.ingredients.update');
     Route::put('naija-kitchen/settings/{section}', [AdminNaijaKitchenPremiumController::class, 'updateSettings'])->whereIn('section', ['premium', 'referral', 'ads'])->name('naija-kitchen.settings.update');
     Route::post('naija-kitchen/plans', [AdminNaijaKitchenPremiumController::class, 'storePlan'])->name('naija-kitchen.plans.store');

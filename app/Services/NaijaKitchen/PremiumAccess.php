@@ -45,6 +45,14 @@ class PremiumAccess
     }
 
     /**
+     * Whether the locked pages are closed to this person right now.
+     */
+    public function locked(NaijaKitchenUser $user): bool
+    {
+        return ! $user->premiumUntil() && $this->needsPremium(NaijaKitchenPlan::query()->where('is_active', true)->exists());
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function state(NaijaKitchenUser $user): array
@@ -53,8 +61,8 @@ class PremiumAccess
         $plans = NaijaKitchenPlan::query()->where('is_active', true)->orderBy('price')->get();
 
         return [
-            'locked' => ! $until && $plans->isNotEmpty() && $this->settings->get(KitchenSettings::PREMIUM)['locked'],
-            'needs_premium' => $plans->isNotEmpty() && $this->settings->get(KitchenSettings::PREMIUM)['locked'],
+            'locked' => ! $until && $this->needsPremium($plans->isNotEmpty()),
+            'needs_premium' => $this->needsPremium($plans->isNotEmpty()),
             'until' => $until?->toIso8601String(),
             'now' => now()->toIso8601String(),
             'plans' => $plans->map(fn (NaijaKitchenPlan $plan): array => $plan->toAppArray())->all(),
@@ -62,6 +70,11 @@ class PremiumAccess
             'referral' => $this->referrals->state($user),
             'ads' => $until ? null : $this->settings->adsForApp(),
         ];
+    }
+
+    private function needsPremium(bool $hasPlans): bool
+    {
+        return $hasPlans && $this->settings->get(KitchenSettings::PREMIUM)['locked'];
     }
 
     /**

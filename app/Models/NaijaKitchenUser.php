@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -57,6 +58,16 @@ class NaijaKitchenUser extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(NaijaKitchenPayment::class);
+    }
+
+    public function boards(): HasMany
+    {
+        return $this->hasMany(NaijaKitchenBoard::class);
+    }
+
+    public function sharedBoards(): BelongsToMany
+    {
+        return $this->belongsToMany(NaijaKitchenBoard::class, 'naija_kitchen_board_members')->withTimestamps();
     }
 
     public function referrer(): BelongsTo

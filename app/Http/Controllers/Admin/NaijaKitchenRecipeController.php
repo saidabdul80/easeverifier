@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\NaijaKitchen\SaveRecipePhotoRequest;
 use App\Http\Requests\NaijaKitchen\SaveRecipeRequest;
 use App\Http\Requests\NaijaKitchen\UpdateIngredientRequest;
 use App\Models\NaijaKitchenIngredient;
 use App\Models\NaijaKitchenRecipe;
 use App\Services\NaijaKitchen\RecipeEditor;
+use App\Services\NaijaKitchen\RecipePhotos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 class NaijaKitchenRecipeController extends Controller
 {
@@ -55,6 +58,24 @@ class NaijaKitchenRecipeController extends Controller
         return redirect(self::RECIPES_TAB)->with('success', 'Draft deleted.');
     }
 
+    public function storePhoto(SaveRecipePhotoRequest $request, NaijaKitchenRecipe $recipe, RecipePhotos $photos): RedirectResponse
+    {
+        try {
+            $photos->replace($recipe, $request->file('photo'), $request->input('credit'));
+        } catch (RuntimeException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', 'Photo saved. Phones pick it up the next time they are online.');
+    }
+
+    public function destroyPhoto(NaijaKitchenRecipe $recipe, RecipePhotos $photos): RedirectResponse
+    {
+        $photos->remove($recipe);
+
+        return back()->with('success', 'Photo removed. The app goes back to its own photo or icon.');
+    }
+
     public function updateIngredient(UpdateIngredientRequest $request, NaijaKitchenIngredient $ingredient): RedirectResponse
     {
         $ingredient->update($request->validated());
@@ -66,6 +87,7 @@ class NaijaKitchenRecipeController extends Controller
     {
         return Inertia::render('Admin/NaijaKitchen/RecipeForm', [
             'recipe' => $recipe,
+            'photoUrl' => $recipe?->photo ? url("/api/naija-kitchen/v1/photos/{$recipe->photo}.webp") : null,
             'categories' => NaijaKitchenRecipe::CATEGORIES,
             'ingredients' => $this->ingredients(),
         ]);

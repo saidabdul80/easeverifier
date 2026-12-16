@@ -33,7 +33,7 @@ class SaveRecipeRequest extends FormRequest
             'category' => ['required', Rule::in(NaijaKitchenRecipe::CATEGORIES)],
             'origin' => ['nullable', 'string', 'max:150'],
             'region' => ['nullable', 'string', 'max:150'],
-            'minutes' => [$isDraft ? 'nullable' : 'required', 'integer', 'between:'.($isDraft ? 0 : 1).',2880'],
+            'minutes' => [$isDraft ? 'nullable' : 'required', 'integer', 'between:'.($isDraft ? 0 : 1).',43200'],
             'serves_amount' => ['nullable', 'string', 'max:20'],
             'serves_label' => ['nullable', 'string', 'max:20'],
             'about' => ['nullable', 'string', 'max:5000'],
