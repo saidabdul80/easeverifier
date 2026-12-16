@@ -56,6 +56,10 @@ return [
         'timeout' => env('NAIJA_RESULT_PINS_TIMEOUT', 45),
     ],
 
+    'naija_kitchen' => [
+        'google_client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('NAIJA_KITCHEN_GOOGLE_CLIENT_IDS', ''))))),
+    ],
+
     'neco_everify' => [
         'base_url' => env('NECO_EVERIFY_BASE_URL', 'https://everify.neco.gov.ng/api_core'),
         'bearer_token' => env('NECO_EVERIFY_BEARER_TOKEN'),

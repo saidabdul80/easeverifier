@@ -1,8 +1,12 @@
 <?php
 
-use App\Http\Controllers\Api\VerificationController;
-use App\Http\Controllers\Api\ResultVerificationController;
+use App\Http\Controllers\Api\NaijaKitchen\AuthController as NaijaKitchenAuthController;
+use App\Http\Controllers\Api\NaijaKitchen\EventController as NaijaKitchenEventController;
+use App\Http\Controllers\Api\NaijaKitchen\FeedbackController as NaijaKitchenFeedbackController;
+use App\Http\Controllers\Api\NaijaKitchen\RecipeController as NaijaKitchenRecipeController;
 use App\Http\Controllers\Api\ResultPinController;
+use App\Http\Controllers\Api\ResultVerificationController;
+use App\Http\Controllers\Api\VerificationController;
 use App\Http\Controllers\PublicPaygoVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +33,21 @@ Route::get('/', function () {
 Route::match(['get', 'post'], 'paygo/{publicSlug}/verify/{nin?}', [PublicPaygoVerificationController::class, 'verify']);
 Route::get('paygo/results/{reference}', [PublicPaygoVerificationController::class, 'pullResult'])->middleware('throttle:30,1');
 
+// Naija Kitchen mobile app
+Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(function () {
+    Route::post('auth/google', [NaijaKitchenAuthController::class, 'google']);
+    Route::get('recipes', [NaijaKitchenRecipeController::class, 'index']);
+
+    Route::middleware('naija-kitchen.auth')->group(function () {
+        Route::get('me', [NaijaKitchenAuthController::class, 'show']);
+        Route::delete('me', [NaijaKitchenAuthController::class, 'destroy']);
+        Route::post('auth/logout', [NaijaKitchenAuthController::class, 'logout']);
+        Route::put('recipes/{recipeId}/reaction', [NaijaKitchenRecipeController::class, 'react'])->where('recipeId', '[rb]\d{1,6}');
+        Route::post('events', [NaijaKitchenEventController::class, 'store']);
+        Route::post('feedback', [NaijaKitchenFeedbackController::class, 'store']);
+    });
+});
+
 // Protected API Routes (API Key authentication)
 Route::middleware('api.auth')->prefix('v1')->group(function () {
     // Result verification endpoints
@@ -50,14 +69,14 @@ Route::middleware('api.auth')->prefix('v1')->group(function () {
     Route::post('verify/nin', [VerificationController::class, 'verifyNin']);
     Route::post('verify/bvn', [VerificationController::class, 'verifyBvn']);
     Route::post('verify/{service}', [VerificationController::class, 'verify']);
-    
+
     // Wallet
     Route::get('wallet/balance', [VerificationController::class, 'walletBalance']);
-    
+
     // History
     Route::get('verifications', [VerificationController::class, 'history']);
     Route::get('verifications/{reference}', [VerificationController::class, 'showByReference']);
-    
+
     // Services
     Route::get('services', [VerificationController::class, 'services']);
 });

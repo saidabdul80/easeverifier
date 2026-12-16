@@ -18,6 +18,7 @@ const navItems = [
     { title: 'KYC Reviews', icon: 'mdi-account-check-outline', route: '/admin/kyc' },
     { title: 'Services', icon: 'mdi-cog-outline', route: '/admin/services' },
     { title: 'Result PINs', icon: 'mdi-card-account-details-star-outline', route: '/admin/result-pins' },
+    { title: 'Naija Kitchen', icon: 'mdi-pot-steam-outline', route: '/admin/naija-kitchen' },
     { title: 'Blog', icon: 'mdi-post', route: '/admin/blog' },
     { title: 'Campaign Emails', icon: 'mdi-email-multiple-outline', route: '/admin/campaign-emails' },
     { title: 'Wallets', icon: 'mdi-wallet', route: '/admin/wallets' },

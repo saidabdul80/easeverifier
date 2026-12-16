@@ -5,7 +5,10 @@ namespace App\Providers;
 use App\Models\User;
 use App\Services\CustomerLifecycleService;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
 use RuntimeException;
@@ -32,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
                 app(CustomerLifecycleService::class)->record($event->user, 'welcome');
             }
         });
+
+        // The IP limit is generous because phones on one mobile network can share an address
+        RateLimiter::for('naija-kitchen', fn (Request $request): array => array_filter([
+            Limit::perMinute(300)->by('naija-kitchen-ip:'.$request->ip()),
+            $request->bearerToken() ? Limit::perMinute(60)->by('naija-kitchen-token:'.hash('sha256', $request->bearerToken())) : null,
+        ]));
 
         Passport::tokensCan([
             'mcp:use' => 'Use the EaseVerifier MCP connector',

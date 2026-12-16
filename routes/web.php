@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 // Controllers
 use App\Http\Controllers\Admin\KycController as AdminKycController;
+use App\Http\Controllers\Admin\NaijaKitchenController as AdminNaijaKitchenController;
 use App\Http\Controllers\Admin\PaygoUserController as AdminPaygoUserController;
 use App\Http\Controllers\Admin\PaystackSplitLedgerController as AdminPaystackSplitLedgerController;
 use App\Http\Controllers\Admin\ProviderController as AdminProviderController;
@@ -216,6 +217,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('result-pins/purchase', [AdminResultPinController::class, 'purchase'])->name('result-pins.purchase');
     Route::get('result-pins/callback', [AdminResultPinController::class, 'callback'])->name('result-pins.callback');
     Route::put('result-pins/products/{product}', [AdminResultPinController::class, 'updateProductPrice'])->name('result-pins.products.update');
+
+    // Naija Kitchen mobile app
+    Route::get('naija-kitchen', [AdminNaijaKitchenController::class, 'index'])->name('naija-kitchen.index');
+    Route::get('naija-kitchen/users/{naijaKitchenUser}', [AdminNaijaKitchenController::class, 'show'])->name('naija-kitchen.users.show');
+    Route::post('naija-kitchen/feedback/{feedback}/toggle', [AdminNaijaKitchenController::class, 'toggleFeedback'])->name('naija-kitchen.feedback.toggle');
 });
 
 // Customer Routes
