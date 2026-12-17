@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\NaijaKitchen\CheckoutController as NaijaKitchenChec
 use App\Http\Controllers\Api\NaijaKitchen\EventController as NaijaKitchenEventController;
 use App\Http\Controllers\Api\NaijaKitchen\FeedbackController as NaijaKitchenFeedbackController;
 use App\Http\Controllers\Api\NaijaKitchen\PhotoController as NaijaKitchenPhotoController;
+use App\Http\Controllers\Api\NaijaKitchen\PlayPurchaseController as NaijaKitchenPlayPurchaseController;
 use App\Http\Controllers\Api\NaijaKitchen\RecipeController as NaijaKitchenRecipeController;
 use App\Http\Controllers\Api\NaijaKitchen\ShareController as NaijaKitchenShareController;
 use App\Http\Controllers\Api\ResultPinController;
@@ -54,6 +55,7 @@ Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(f
         Route::post('codes', [NaijaKitchenCheckoutController::class, 'useCode'])->middleware('throttle:naija-kitchen-codes');
         Route::post('checkout', [NaijaKitchenCheckoutController::class, 'store'])->middleware('throttle:naija-kitchen-codes');
         Route::get('payments/{payment:reference}', [NaijaKitchenCheckoutController::class, 'show']);
+        Route::post('play/purchases', [NaijaKitchenPlayPurchaseController::class, 'store']);
         Route::get('shares', [NaijaKitchenShareController::class, 'index']);
         Route::post('shares/join', [NaijaKitchenShareController::class, 'redeem'])->middleware('throttle:naija-kitchen-codes');
         Route::post('shares/{kind}', [NaijaKitchenShareController::class, 'start'])->whereIn('kind', ['plan', 'list']);

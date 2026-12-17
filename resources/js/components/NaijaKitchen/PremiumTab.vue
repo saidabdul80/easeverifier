@@ -10,6 +10,7 @@ type Plan = {
     length: number;
     price: number;
     is_active: boolean;
+    play_product_id: string | null;
 };
 
 type Payment = {
@@ -87,6 +88,7 @@ const form = useForm({
     length: 1,
     price: null as number | null,
     is_active: true,
+    play_product_id: '' as string | null,
 });
 const edit = (plan: Plan | null) => {
     form.clearErrors();
@@ -96,6 +98,7 @@ const edit = (plan: Plan | null) => {
     form.length = plan?.length ?? 1;
     form.price = plan?.price ?? null;
     form.is_active = plan?.is_active ?? true;
+    form.play_product_id = plan?.play_product_id ?? '';
     editing.value = plan;
     open.value = true;
 };
@@ -151,6 +154,9 @@ const save = () => {
                         <span class="text-caption text-grey"
                             >{{ period(plan) }}<template v-if="plan.description">. {{ plan.description }}</template></span
                         >
+                        <span class="d-block text-caption" :class="plan.play_product_id ? 'text-grey' : 'text-warning'">{{
+                            plan.play_product_id ? `Google Play: ${plan.play_product_id}` : 'Not on Google Play yet'
+                        }}</span>
                     </td>
                     <td>{{ naira(plan.price) }}</td>
                     <td>
@@ -191,7 +197,12 @@ const save = () => {
                         <span v-else class="text-grey">Account deleted</span>
                         <span class="d-block text-caption text-grey">{{ payment.reference }}</span>
                     </td>
-                    <td>{{ payment.plan_name }}</td>
+                    <td>
+                        {{ payment.plan_name }}
+                        <span v-if="payment.channel?.startsWith('google_play')" class="d-block text-caption text-grey">{{
+                            payment.channel === 'google_play' ? 'Google Play' : 'Google Play test or promo code'
+                        }}</span>
+                    </td>
                     <td>
                         {{ naira(payment.amount) }}
                         <span v-if="payment.coupon_code" class="d-block text-caption text-grey"
@@ -273,6 +284,18 @@ const save = () => {
                         variant="outlined"
                         maxlength="160"
                         :error-messages="form.errors.description"
+                        class="mb-2"
+                    />
+                    <v-text-field
+                        v-model="form.play_product_id"
+                        label="Google Play product ID"
+                        placeholder="premium_1_month"
+                        hint="In Play Console, add a one-time product with this ID under Monetize > Products, priced the same. The app sells only plans that have one."
+                        persistent-hint
+                        variant="outlined"
+                        maxlength="100"
+                        :error-messages="form.errors.play_product_id"
+                        class="mb-2"
                     />
                     <v-switch v-model="form.is_active" color="primary" label="On sale in the app" hide-details />
                     <p v-if="editing" class="text-caption text-grey mb-0">People who already paid keep the time they bought.</p>

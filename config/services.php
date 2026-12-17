@@ -58,6 +58,11 @@ return [
 
     'naija_kitchen' => [
         'google_client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('NAIJA_KITCHEN_GOOGLE_CLIENT_IDS', ''))))),
+        'play_package' => env('NAIJA_KITCHEN_PLAY_PACKAGE', 'ng.naijakitchen.app'),
+        'play_credentials' => env('NAIJA_KITCHEN_PLAY_CREDENTIALS'),
+        'play_api' => env('NAIJA_KITCHEN_PLAY_API', 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'),
+        'publisher' => env('NAIJA_KITCHEN_PUBLISHER', 'the Naija Kitchen team'),
+        'support_email' => env('NAIJA_KITCHEN_SUPPORT_EMAIL'),
     ],
 
     'neco_everify' => [

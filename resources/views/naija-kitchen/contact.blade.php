@@ -1,0 +1,1 @@
+{!! $email ? 'email <a href="mailto:'.e($email).'">'.e($email)."</a>, or use Send feedback in the app's account menu" : "use Send feedback in the app's account menu" !!}

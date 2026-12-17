@@ -23,7 +23,7 @@ class NaijaKitchenPlan extends Model
     /** The smallest amount charged, in naira. */
     public const SMALLEST_PRICE = 100;
 
-    protected $fillable = ['name', 'description', 'interval', 'length', 'price', 'is_active'];
+    protected $fillable = ['name', 'description', 'interval', 'length', 'price', 'is_active', 'play_product_id'];
 
     protected function casts(): array
     {
@@ -44,7 +44,7 @@ class NaijaKitchenPlan extends Model
     public function toAppArray(): array
     {
         return [
-            ...$this->only(['id', 'name', 'interval', 'length', 'price']),
+            ...$this->only(['id', 'name', 'interval', 'length', 'price', 'play_product_id']),
             'description' => (string) $this->description,
             'months' => $this->interval === self::YEAR ? $this->length * 12 : $this->length,
         ];

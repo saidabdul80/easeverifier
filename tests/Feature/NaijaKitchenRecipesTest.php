@@ -52,7 +52,7 @@ it('starts with the recipes that ship in the app, unchanged', function () {
         ->and($sent['cats'])->toBe($shipped['cats'])
         ->and($sent['ingredients'])->toBe($shipped['ingredients'])
         ->and(count($sent['recipes']))->toBe(459)
-        ->and(collect($sent['recipes'])->where('hidden', true)->pluck('id')->all())->toBe(['r329', 'r423']);
+        ->and(collect($sent['recipes'])->where('hidden', true)->pluck('id')->all())->toBe(['r275', 'r329', 'r388', 'r390', 'r394', 'r400', 'r423', 'r460']);
 
     foreach ($shipped['recipes'] as $index => $recipe) {
         expect($sent['recipes'][$index])->toEqual(['hidden' => false, ...$recipe]);
@@ -170,6 +170,36 @@ it('adds the rest of the cookbook without touching what an admin has changed', f
     expect(NaijaKitchenRecipe::query()->count())->toBe(459)
         ->and(NaijaKitchenRecipe::query()->whereIn('recipe_id', ['r128', 'r5', 'r6'])->orderBy('number')->pluck('title')->all())->toBe(['My Suya', 'Asun (Spicy Smoked Goat Meat)', 'My Jollof'])
         ->and(NaijaKitchenIngredient::query()->where('name', 'like', 'snails')->pluck('keeps_days')->all())->toBe([9]);
+});
+
+it('hides pork and alcoholic dishes and cleans the rest, leaving what an admin rewrote', function () {
+    $recipe = fn (string $id): NaijaKitchenRecipe => NaijaKitchenRecipe::query()->firstWhere('recipe_id', $id);
+    $recipe('r275')->update(['status' => 'published']);
+    $recipe('r388')->update(['status' => 'draft']);
+    $ribs = $recipe('r187');
+    $ribs->update(['ingredients' => ['1 big rack of pork or beef ribs, cut into individual pieces', ...array_slice($ribs->ingredients, 1)], 'items' => [['n' => 'Pork', 'k' => 'main'], ...array_slice($ribs->items, 1)]]);
+    $chapman = $recipe('r250');
+    $chapman->update([
+        'ingredients' => [...$chapman->ingredients, '3 dashes of Angostura bitters — essential for authentic Chapman flavour'],
+        'steps' => [...$chapman->steps, ['Adding the Bitters', 'Add 1 to 2 dashes of Angostura Bitters to each glass.']],
+        'items' => [...$chapman->items, ['n' => 'Bitters', 'k' => 'opt']],
+        'serve_with' => ['Its refreshing sweetness and slight bitterness cut through the spice.'],
+    ]);
+    $recipe('r28')->update(['serve_with' => ['Recommended pairing: Palm Wine — the quintessential Igbo pairing']]);
+    $recipe('r21')->update(['serve_with' => ['My own pairing note']]);
+
+    $migration = require database_path('migrations/2026_12_17_000008_make_naija_kitchen_recipes_halal.php');
+    $migration->up();
+    $migration->up();
+
+    expect($recipe('r275')->status)->toBe('hidden')
+        ->and($recipe('r388')->status)->toBe('draft')
+        ->and($recipe('r187')->ingredients[0])->toBe('1 big rack of beef ribs, cut into individual pieces')
+        ->and($recipe('r187')->items[0])->toBe(['n' => 'Beef', 'k' => 'main'])
+        ->and(json_encode($recipe('r250')->toAppArray()))->not->toContain('Angostura bitters —')->not->toContain('Adding the Bitters')->not->toContain('"Bitters"')
+        ->and($recipe('r250')->serve_with)->toBe(['Its refreshing sweetness and slight tartness cut through the spice.'])
+        ->and($recipe('r28')->serve_with)->toBe(['Recommended pairing: Chilled Zobo or Kunu'])
+        ->and($recipe('r21')->serve_with)->toBe(['My own pairing note']);
 });
 
 it('only uses listed ingredients, categories and roles in its recipes', function () {

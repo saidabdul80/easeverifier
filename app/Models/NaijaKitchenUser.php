@@ -99,4 +99,13 @@ class NaijaKitchenUser extends Model
 
         return $token;
     }
+
+    /**
+     * The ID the app hands Google Play with each purchase, so a purchase can only give time to the account that made
+     * it. It doesn't reveal who the person is.
+     */
+    public function playAccount(): string
+    {
+        return hash_hmac('sha256', 'naija-kitchen-play:'.$this->id, (string) config('app.key'));
+    }
 }

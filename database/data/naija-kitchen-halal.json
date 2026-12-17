@@ -1,0 +1,337 @@
+{
+    "hide": [
+        "r275",
+        "r388",
+        "r390",
+        "r394",
+        "r400",
+        "r460"
+    ],
+    "edits": {
+        "r9": {
+            "replace": [
+                [
+                    "Cold Maltina or Palm Wine (Traditional Yoruba pairing)",
+                    "Cold Maltina or Zobo"
+                ]
+            ]
+        },
+        "r21": {
+            "replace": [
+                [
+                    "Recommended pairing: Chilled Palm Wine or Kunu (Traditional Igbo pairing)",
+                    "Recommended pairing: Chilled Kunu or Zobo"
+                ],
+                [
+                    "alongside chilled palm wine at Igbo gatherings",
+                    "alongside chilled Kunu or Zobo at Igbo gatherings"
+                ]
+            ]
+        },
+        "r22": {
+            "replace": [
+                [
+                    "Recommended pairing: Palm Wine or serve alongside Abacha",
+                    "Recommended pairing: Chilled Zobo or serve alongside Abacha"
+                ],
+                [
+                    "chilled palm wine or any cold drink",
+                    "chilled Zobo or any cold drink"
+                ]
+            ]
+        },
+        "r25": {
+            "replace": [
+                [
+                    "Eba or Pounded Yam with Palm Wine",
+                    "Eba or Pounded Yam with chilled Zobo"
+                ]
+            ]
+        },
+        "r27": {
+            "replace": [
+                [
+                    "Serve as a standalone dish or with Palm Wine",
+                    "Serve as a standalone dish or with chilled Zobo"
+                ],
+                [
+                    "It pairs beautifully with chilled palm wine in the traditional Igbo fashion",
+                    "It pairs beautifully with chilled Zobo or Kunu"
+                ]
+            ]
+        },
+        "r28": {
+            "replace": [
+                [
+                    "Recommended pairing: Palm Wine — the quintessential Igbo pairing",
+                    "Recommended pairing: Chilled Zobo or Kunu"
+                ],
+                [
+                    "Ukwa and chilled palm wine (emu) is one of the most celebrated food pairings in all of Igbo culture",
+                    "Ukwa is one of the most celebrated dishes in all of Igbo culture"
+                ],
+                [
+                    "shared among guests with cups of palm wine",
+                    "shared among guests with cold drinks"
+                ]
+            ]
+        },
+        "r32": {
+            "replace": [
+                [
+                    "Serve as a standalone snack with Palm Wine",
+                    "Serve as a standalone snack with chilled Zobo"
+                ],
+                [
+                    "at Igbo social gatherings alongside chilled palm wine",
+                    "at Igbo social gatherings alongside cold drinks"
+                ]
+            ]
+        },
+        "r66": {
+            "replace": [
+                [
+                    "A glass of palm wine or cold water completes",
+                    "A glass of cold water or Zobo completes"
+                ]
+            ]
+        },
+        "r71": {
+            "replace": [
+                [
+                    "alongside chilled palm wine or cold beer at riverside eating spots",
+                    "alongside cold drinks at riverside eating spots"
+                ]
+            ]
+        },
+        "r137": {
+            "replace": [
+                [
+                    "Fresh fried tilapia and chilled palm wine",
+                    "Fresh fried tilapia and chilled Zobo"
+                ],
+                [
+                    "fresh fried tilapia and chilled palm wine",
+                    "fresh fried tilapia and chilled Zobo"
+                ]
+            ]
+        },
+        "r162": {
+            "replace": [
+                [
+                    "Recommended pairing: Palm wine or serve as a standalone Igbo salad",
+                    "Recommended pairing: Chilled Zobo or serve as a standalone Igbo salad"
+                ],
+                [
+                    "as a standalone dish or with chilled palm wine at Igbo gatherings",
+                    "as a standalone dish or with chilled Zobo at Igbo gatherings"
+                ]
+            ]
+        },
+        "r176": {
+            "replace": [
+                [
+                    "chilled Kunu, cold Zobo or a cold beer",
+                    "chilled Kunu, cold Zobo or a cold Maltina"
+                ]
+            ]
+        },
+        "r178": {
+            "replace": [
+                [
+                    "Cold Nigerian beer, Palm wine or serve as a standalone bar dish",
+                    "Cold Zobo, Chapman or serve as a standalone dish"
+                ]
+            ]
+        },
+        "r179": {
+            "replace": [
+                [
+                    "Cold palm wine or cold drinks — the Igbo prestige serving tradition",
+                    "Cold Zobo or other cold drinks"
+                ],
+                [
+                    "always with very cold palm wine or beer alongside",
+                    "always with very cold drinks alongside"
+                ]
+            ]
+        },
+        "r187": {
+            "replace": [
+                [
+                    "1 big rack of pork or beef ribs, cut into individual pieces",
+                    "1 big rack of beef ribs, cut into individual pieces"
+                ]
+            ],
+            "items": {
+                "Pork": "Beef"
+            }
+        },
+        "r211": {
+            "replace": [
+                [
+                    "with a glass of chilled white wine",
+                    "with a glass of chilled Zobo"
+                ]
+            ]
+        },
+        "r233": {
+            "replace": [
+                [
+                    "Cold palm wine or chilled soft drinks alongside",
+                    "Chilled Zobo or soft drinks alongside"
+                ]
+            ]
+        },
+        "r240": {
+            "replace": [
+                [
+                    "1 big handful of diced beef, chicken or sausage — optional",
+                    "1 big handful of diced beef, chicken or beef sausage — optional"
+                ]
+            ]
+        },
+        "r250": {
+            "replace": [
+                [
+                    "3 dashes of Angostura bitters — essential for authentic Chapman flavour",
+                    null
+                ],
+                [
+                    "(Sprite and Fanta Orange), Angostura bitters, Ribena",
+                    "(Sprite and Fanta Orange), Ribena"
+                ],
+                [
+                    "Fanta Orange, Sprite, Ribena and Angostura Bitters available worldwide at supermarkets. Angostura Bitters is the essential, irreplaceable ingredient.",
+                    "Fanta Orange, Sprite and Ribena are available worldwide at supermarkets. Chapman is often made with Angostura bitters, which contains alcohol, so it is left out here. A squeeze of lime gives a similar sharp note."
+                ],
+                [
+                    "sweetness and slight bitterness",
+                    "sweetness and slight tartness"
+                ]
+            ],
+            "drop_steps": [
+                "Adding the Bitters"
+            ],
+            "items": {
+                "Bitters": null
+            }
+        },
+        "r256": {
+            "replace": [
+                [
+                    "Cold palm wine, Guinness stout or cold beer — the Igbo prestige pairing",
+                    "Cold Zobo, Maltina or Chapman"
+                ],
+                [
+                    "Cold palm wine and stout are the traditional drinks served alongside",
+                    "Cold Zobo and Maltina are good drinks to serve alongside"
+                ]
+            ]
+        },
+        "r262": {
+            "replace": [
+                [
+                    ", kola nuts and palm wine",
+                    " and kola nuts"
+                ]
+            ]
+        },
+        "r268": {
+            "replace": [
+                [
+                    "Chilled palm wine — the supreme Igbo wedding pairing",
+                    "Chilled Zobo or Kunu — a favourite at Igbo weddings"
+                ],
+                [
+                    "carrying a cup of palm wine to find",
+                    "carrying a cup to find"
+                ],
+                [
+                    "Abacha and chilled palm wine are served to guests",
+                    "Abacha is served to guests"
+                ]
+            ]
+        },
+        "r284": {
+            "replace": [
+                [
+                    "after periods of heavy eating, alcohol consumption or illness",
+                    "after periods of heavy eating or illness"
+                ]
+            ]
+        },
+        "r292": {
+            "replace": [
+                [
+                    "2 to 3 sausages or Vienna sausages, sliced into rounds",
+                    "2 to 3 beef or chicken sausages, sliced into rounds"
+                ]
+            ]
+        },
+        "r312": {
+            "replace": [
+                [
+                    "A splash of dry white wine — optional",
+                    null
+                ],
+                [
+                    " If using white wine, add a splash and allow it to evaporate.",
+                    ""
+                ]
+            ]
+        },
+        "r334": {
+            "replace": [
+                [
+                    "liver health, alcohol detoxification and general systemic cleansing",
+                    "liver health and general systemic cleansing"
+                ]
+            ]
+        },
+        "r362": {
+            "replace": [
+                [
+                    "2 big tablespoons of gelatin powder or agar agar powder",
+                    "2 big tablespoons of halal gelatin powder (beef or fish) or agar agar powder"
+                ],
+                [
+                    "Gelatin powder available at supermarkets worldwide. Agar agar (vegan alternative) at Asian and health food stores.",
+                    "Use halal gelatin made from beef or fish, and check the label, as much gelatin is made from pork. Agar agar, made from seaweed, is at Asian and health food stores."
+                ]
+            ]
+        },
+        "r364": {
+            "replace": [
+                [
+                    "used as a glaze for chicken or pork",
+                    "used as a glaze for chicken or beef"
+                ]
+            ]
+        },
+        "r371": {
+            "replace": [
+                [
+                    "Unlike the British sausage roll which uses plain pork sausage meat, the Nigerian version seasons",
+                    "The Nigerian version seasons"
+                ]
+            ]
+        },
+        "r431": {
+            "replace": [
+                [
+                    ", served alongside palm wine at social gatherings,",
+                    ", served at social gatherings,"
+                ]
+            ]
+        },
+        "r455": {
+            "replace": [
+                [
+                    "fresh lean beef, goat or pork",
+                    "fresh lean beef or goat"
+                ]
+            ]
+        }
+    }
+}

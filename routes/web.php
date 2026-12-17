@@ -317,6 +317,8 @@ Route::middleware(['auth', 'verified', 'role:customer'])->prefix('customer')->na
 // Where Paystack sends people after paying in the Naija Kitchen app
 Route::get('naija-kitchen/paid', NaijaKitchenPaidController::class)->middleware('throttle:30,1')->name('naija-kitchen.paid');
 
+require __DIR__.'/naija-kitchen.php';
+
 // Paystack Webhook (no auth required)
 Route::post('webhook/paystack', [PaymentController::class, 'webhook'])->name('webhook.paystack');
 

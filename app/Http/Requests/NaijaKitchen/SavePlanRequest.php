@@ -17,6 +17,14 @@ class SavePlanRequest extends FormRequest
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['play_product_id.regex' => 'Use the product ID exactly as in Play Console: small letters, numbers, dots and underscores.'];
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
@@ -30,6 +38,7 @@ class SavePlanRequest extends FormRequest
             'length' => ['required', 'integer', 'between:1,24'],
             'price' => ['required', 'integer', 'between:'.NaijaKitchenPlan::SMALLEST_PRICE.',1000000'],
             'is_active' => ['required', 'boolean'],
+            'play_product_id' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9._]*$/', Rule::unique('naija_kitchen_plans', 'play_product_id')->ignore($this->route('plan'))],
         ];
     }
 }

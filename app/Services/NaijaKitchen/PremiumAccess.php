@@ -69,6 +69,7 @@ class PremiumAccess
             'coupons' => $this->ownCoupons($user),
             'referral' => $this->referrals->state($user),
             'ads' => $until ? null : $this->settings->adsForApp(),
+            'play_account' => $user->playAccount(),
         ];
     }
 
