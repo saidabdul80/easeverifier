@@ -132,3 +132,40 @@ it('shares a shopping list and refuses oversized or malformed data', function ()
     $this->withToken($this->adaToken)->postJson(SHARE_API.'/plan', ['data' => ['foods' => collect(range(1, 50))->map(fn (int $n): array => ['id' => "c{$n}", 'title' => str_repeat('y', 120)])->all(), 'pad' => str_repeat('z', 60000)]])
         ->assertUnprocessable()->assertJsonValidationErrors(['data' => 'This is too big to share.']);
 });
+
+it('shares each shopping list on its own', function () {
+    $share = fn (array $body) => $this->withToken($this->adaToken)->postJson(SHARE_API.'/list', $body);
+    $market = $share(['ref' => 'l-market', 'data' => ['name' => 'Market', 'items' => [['name' => 'Rice', 'got' => false, 'price' => 2000]]]])
+        ->assertCreated()->assertJsonPath('data.ref', 'l-market')->assertJsonPath('data.data.name', 'Market')->json('data.id');
+    $party = $share(['ref' => 'l-party', 'data' => ['name' => 'Party', 'items' => []]])->assertCreated()->json('data.id');
+
+    expect($party)->not->toBe($market);
+    $share(['ref' => 'l-market', 'data' => ['name' => 'Other', 'items' => []]])->assertOk()->assertJsonPath('data.id', $market)->assertJsonPath('data.data.name', 'Market');
+
+    NaijaKitchenBoard::findOrFail($party)->members()->attach($this->tunde->id);
+    $this->withToken($this->tundeToken)->getJson(SHARE_API)->assertJsonCount(1, 'data.shared')->assertJsonPath('data.shared.0.data.name', 'Party');
+    $this->withToken($this->adaToken)->deleteJson(SHARE_API."/{$party}")->assertOk();
+    expect(NaijaKitchenBoard::pluck('id')->all())->toBe([$market]);
+});
+
+it('still gives the first version of the app its one list and everyone one timetable', function () {
+    $start = fn (string $kind, array $body) => $this->withToken($this->adaToken)->postJson(SHARE_API."/{$kind}", $body);
+    $old = $start('list', ['data' => ['items' => [['name' => 'Rice']]]])->assertCreated()->assertJsonPath('data.ref', '')->json('data.id');
+
+    $start('list', ['data' => ['items' => []]])->assertOk()->assertJsonPath('data.id', $old);
+    $plan = $start('plan', ['data' => shareWeek()])->assertCreated()->json('data.id');
+    $start('plan', ['ref' => 'another', 'data' => ['slots' => []]])->assertOk()->assertJsonPath('data.id', $plan);
+});
+
+it('refuses a bad list ref and more shared lists than anyone needs', function () {
+    $share = fn (string $ref) => $this->withToken($this->adaToken)->postJson(SHARE_API.'/list', ['ref' => $ref, 'data' => ['name' => 'List', 'items' => []]]);
+    $share('no spaces')->assertUnprocessable();
+    $share(str_repeat('a', 41))->assertUnprocessable();
+
+    foreach (range(1, NaijaKitchenBoard::MAX_LISTS) as $n) {
+        $this->ada->boards()->create(['kind' => 'list', 'ref' => "l{$n}", 'data' => ['items' => []], 'version' => 1]);
+    }
+
+    $share('one-more')->assertUnprocessable()->assertJsonPath('message', fn (string $message) => str_contains($message, 'up to 30 lists'));
+    $share('l1')->assertOk();
+});

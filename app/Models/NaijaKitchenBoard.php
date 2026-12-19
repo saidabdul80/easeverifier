@@ -22,9 +22,11 @@ class NaijaKitchenBoard extends Model
 
     public const MAX_MEMBERS = 10;
 
+    public const MAX_LISTS = 30;
+
     public const CODE_HOURS = 24;
 
-    protected $fillable = ['kind', 'data', 'version', 'changed_by_id'];
+    protected $fillable = ['kind', 'ref', 'data', 'version', 'changed_by_id'];
 
     protected function casts(): array
     {

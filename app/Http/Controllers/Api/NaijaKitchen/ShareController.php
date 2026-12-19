@@ -33,12 +33,19 @@ class ShareController extends Controller
 
     /**
      * Start sharing a timetable or list. What the owner has now becomes the shared copy,
-     * unless a shared copy already exists.
+     * unless a shared copy already exists. Someone has one timetable but many lists, told apart by the app's ref.
      */
     public function start(SaveBoardRequest $request, string $kind): JsonResponse
     {
         $user = $this->user($request);
-        $board = $user->boards()->firstOrCreate(['kind' => $kind], ['data' => $request->input('data'), 'version' => 1, 'changed_by_id' => $user->id]);
+        $ref = $kind === NaijaKitchenBoard::LIST ? (string) $request->input('ref') : '';
+        $lists = $user->boards()->where('kind', NaijaKitchenBoard::LIST);
+
+        if ($ref !== '' && (clone $lists)->count() >= NaijaKitchenBoard::MAX_LISTS && (clone $lists)->where('ref', $ref)->doesntExist()) {
+            return response()->json(['success' => false, 'message' => 'You can share up to '.NaijaKitchenBoard::MAX_LISTS.' lists. Stop sharing one you no longer need.'], 422);
+        }
+
+        $board = $user->boards()->firstOrCreate(['kind' => $kind, 'ref' => $ref], ['data' => $request->input('data'), 'version' => 1, 'changed_by_id' => $user->id]);
 
         return response()->json(['success' => true, 'data' => $this->present($board->load('members:id,name,email'), $user, true)], $board->wasRecentlyCreated ? 201 : 200);
     }
@@ -186,6 +193,7 @@ class ShareController extends Controller
         return [
             'id' => $board->id,
             'kind' => $board->kind,
+            'ref' => (string) $board->ref,
             'version' => $board->version,
             'data' => $board->data,
             'mine' => $mine,

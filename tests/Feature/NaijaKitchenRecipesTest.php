@@ -202,6 +202,29 @@ it('hides pork and alcoholic dishes and cleans the rest, leaving what an admin r
         ->and($recipe('r21')->serve_with)->toBe(['My own pairing note']);
 });
 
+it('splits section headings from the ingredient before them, leaving what an admin rewrote', function () {
+    $recipe = fn (string $id): NaijaKitchenRecipe => NaijaKitchenRecipe::query()->firstWhere('recipe_id', $id);
+    $shipped = $recipe('r146')->ingredients;
+    $joined = [$shipped[0], $shipped[1].' '.$shipped[2], ...array_slice($shipped, 3, 7), $shipped[10].' '.$shipped[11], ...array_slice($shipped, 12)];
+    $recipe('r146')->update(['ingredients' => $joined]);
+    $recipe('r135')->update(['ingredients' => ['Water and a pinch of salt FOR THE TOMATO STEW:']]);
+
+    $migration = require database_path('migrations/2026_12_19_000009_split_joined_naija_kitchen_ingredient_lines.php');
+    $migration->up();
+    $migration->up();
+
+    expect($joined)->toContain('Charcoal or a gas grill for cooking FOR THE PEPPER SAUCE (ATA):', 'Salt to taste TO SERVE:')
+        ->and($recipe('r146')->ingredients)->toBe($shipped)
+        ->and($recipe('r135')->ingredients)->toBe(['Water and a pinch of salt FOR THE TOMATO STEW:']);
+});
+
+it('keeps every section heading on its own line', function () {
+    $joined = NaijaKitchenRecipe::all()->flatMap(fn (NaijaKitchenRecipe $recipe): array => $recipe->ingredients)
+        ->filter(fn (string $line): bool => preg_match('/[a-z)] (?:FOR|TO|THE|OPTIONAL) [A-Z]{2,}.*:$/', $line) === 1);
+
+    expect($joined->values()->all())->toBe([]);
+});
+
 it('only uses listed ingredients, categories and roles in its recipes', function () {
     $names = NaijaKitchenIngredient::query()->pluck('name');
 
