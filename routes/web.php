@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AshMirrorController as AdminAshMirrorController;
 use App\Http\Controllers\Admin\BlogController as AdminBlogController;
 use App\Http\Controllers\Admin\CampaignEmailController as AdminCampaignEmailController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Admin\TransactionController as AdminTransactionController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\Admin\WalletController as AdminWalletController;
+use App\Http\Controllers\AshMirrorPrivacyController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Customer\ApiKeyController;
 use App\Http\Controllers\Customer\BranchController as CustomerBranchController;
@@ -221,6 +223,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('result-pins/callback', [AdminResultPinController::class, 'callback'])->name('result-pins.callback');
     Route::put('result-pins/products/{product}', [AdminResultPinController::class, 'updateProductPrice'])->name('result-pins.products.update');
 
+    // AshMirror mobile app
+    Route::get('ash-mirror', [AdminAshMirrorController::class, 'index'])->name('ash-mirror.index');
+    Route::put('ash-mirror/ads', [AdminAshMirrorController::class, 'updateAds'])->name('ash-mirror.ads.update');
+
     // Naija Kitchen mobile app
     Route::get('naija-kitchen', [AdminNaijaKitchenController::class, 'index'])->name('naija-kitchen.index');
     Route::get('naija-kitchen/users/{naijaKitchenUser}', [AdminNaijaKitchenController::class, 'show'])->name('naija-kitchen.users.show');
@@ -233,7 +239,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('naija-kitchen/recipes/{recipe}/photo', [AdminNaijaKitchenRecipeController::class, 'storePhoto'])->name('naija-kitchen.recipes.photo.store');
     Route::delete('naija-kitchen/recipes/{recipe}/photo', [AdminNaijaKitchenRecipeController::class, 'destroyPhoto'])->name('naija-kitchen.recipes.photo.destroy');
     Route::put('naija-kitchen/ingredients/{ingredient}', [AdminNaijaKitchenRecipeController::class, 'updateIngredient'])->name('naija-kitchen.ingredients.update');
-    Route::put('naija-kitchen/settings/{section}', [AdminNaijaKitchenPremiumController::class, 'updateSettings'])->whereIn('section', ['premium', 'referral', 'ads'])->name('naija-kitchen.settings.update');
+    Route::put('naija-kitchen/settings/{section}', [AdminNaijaKitchenPremiumController::class, 'updateSettings'])->whereIn('section', ['premium', 'referral', 'ads', 'updates'])->name('naija-kitchen.settings.update');
     Route::post('naija-kitchen/plans', [AdminNaijaKitchenPremiumController::class, 'storePlan'])->name('naija-kitchen.plans.store');
     Route::put('naija-kitchen/plans/{plan}', [AdminNaijaKitchenPremiumController::class, 'updatePlan'])->name('naija-kitchen.plans.update');
     Route::post('naija-kitchen/coupons', [AdminNaijaKitchenPremiumController::class, 'storeCoupons'])->name('naija-kitchen.coupons.store');
@@ -313,6 +319,9 @@ Route::middleware(['auth', 'verified', 'role:customer'])->prefix('customer')->na
     Route::get('payment/dedicated-accounts', [PaymentController::class, 'getDedicatedAccounts'])->name('payment.dva.list');
 
 });
+
+// AshMirror's privacy policy, linked from Google Play and the app
+Route::get('ash-mirror/privacy', AshMirrorPrivacyController::class)->middleware('throttle:60,1')->name('ash-mirror.privacy');
 
 // Where Paystack sends people after paying in the Naija Kitchen app
 Route::get('naija-kitchen/paid', NaijaKitchenPaidController::class)->middleware('throttle:30,1')->name('naija-kitchen.paid');

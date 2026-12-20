@@ -61,7 +61,7 @@ it('starts with the recipes that ship in the app, unchanged', function () {
 
 it('sends recipes only when something has changed', function () {
     $version = $this->getJson(CATALOGUE)->json('data.version');
-    $this->getJson(CATALOGUE.'?version='.$version)->assertExactJson(['success' => true, 'data' => ['changed' => false, 'version' => $version]]);
+    $this->getJson(CATALOGUE.'?version='.$version)->assertExactJson(['success' => true, 'data' => ['oldest_app' => null, 'changed' => false, 'version' => $version]]);
 
     NaijaKitchenRecipe::query()->firstWhere('recipe_id', 'r128')->update(['minutes' => 91]);
 
@@ -237,4 +237,27 @@ it('only uses listed ingredients, categories and roles in its recipes', function
             ->and(collect($recipe->items)->contains('k', 'main'))->toBeTrue($recipe->title)
             ->and($recipe->minutes)->toBeBetween(1, 43200);
     }
+});
+
+it('tells every phone the oldest app version that may still be used', function () {
+    $version = $this->getJson(CATALOGUE)->assertOk()->assertJsonPath('data.oldest_app', null)->json('data.version');
+
+    $this->actingAs($this->admin);
+    $this->put('/admin/naija-kitchen/settings/updates', ['oldest' => '1.1'])->assertSessionHasErrors('oldest');
+    $this->put('/admin/naija-kitchen/settings/updates', ['oldest' => 0])->assertSessionHasErrors('oldest');
+    $this->put('/admin/naija-kitchen/settings/updates', [])->assertSessionHasErrors('oldest');
+    $this->put('/admin/naija-kitchen/settings/updates', ['oldest' => 3])->assertSessionHasNoErrors();
+
+    $this->getJson(CATALOGUE)->assertJsonPath('data.oldest_app', 3)->assertJsonPath('data.version', $version);
+    $this->getJson(CATALOGUE.'?version='.$version)->assertJsonPath('data.changed', false)->assertJsonPath('data.oldest_app', 3);
+    $this->get('/admin/naija-kitchen?tab=updates')->assertInertia(fn (Assert $page) => $page->where('updates.oldest', 3));
+
+    $this->put('/admin/naija-kitchen/settings/updates', ['oldest' => null])->assertSessionHasNoErrors();
+    $this->getJson(CATALOGUE)->assertJsonPath('data.oldest_app', null);
+});
+
+it('lets only admins decide who must update', function () {
+    $this->actingAs(User::factory()->create())->put('/admin/naija-kitchen/settings/updates', ['oldest' => 3]);
+
+    $this->getJson(CATALOGUE)->assertJsonPath('data.oldest_app', null);
 });

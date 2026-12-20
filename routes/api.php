@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AshMirror\ConfigController as AshMirrorConfigController;
 use App\Http\Controllers\Api\NaijaKitchen\AuthController as NaijaKitchenAuthController;
 use App\Http\Controllers\Api\NaijaKitchen\CatalogueController as NaijaKitchenCatalogueController;
 use App\Http\Controllers\Api\NaijaKitchen\CheckoutController as NaijaKitchenCheckoutController;
@@ -37,6 +38,9 @@ Route::get('/', function () {
 
 Route::match(['get', 'post'], 'paygo/{publicSlug}/verify/{nin?}', [PublicPaygoVerificationController::class, 'verify']);
 Route::get('paygo/results/{reference}', [PublicPaygoVerificationController::class, 'pullResult'])->middleware('throttle:30,1');
+
+// AshMirror mobile app
+Route::get('ash-mirror/v1/config', AshMirrorConfigController::class)->middleware('throttle:ash-mirror');
 
 // Naija Kitchen mobile app
 Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(function () {

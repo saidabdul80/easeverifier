@@ -56,6 +56,11 @@ return [
         'timeout' => env('NAIJA_RESULT_PINS_TIMEOUT', 45),
     ],
 
+    'ash_mirror' => [
+        'publisher' => env('ASH_MIRROR_PUBLISHER', 'the AshMirror team'),
+        'support_email' => env('ASH_MIRROR_SUPPORT_EMAIL'),
+    ],
+
     'naija_kitchen' => [
         'google_client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('NAIJA_KITCHEN_GOOGLE_CLIENT_IDS', ''))))),
         'play_package' => env('NAIJA_KITCHEN_PLAY_PACKAGE', 'ng.naijakitchen.app'),

@@ -16,6 +16,8 @@ class KitchenSettings
 
     public const ADS = 'ads';
 
+    public const UPDATES = 'updates';
+
     public const ON_PAYMENT = 'payment';
 
     public const ON_JOINING = 'joining';
@@ -49,6 +51,7 @@ class KitchenSettings
             'every' => 5,
             'gap_minutes' => 5,
         ],
+        self::UPDATES => ['oldest' => null],
     ];
 
     /**
@@ -65,6 +68,14 @@ class KitchenSettings
     public function save(string $section, array $values): void
     {
         Setting::set("naija_kitchen.{$section}", [...$this->get($section), ...$values], 'json', 'naija_kitchen');
+    }
+
+    /**
+     * The oldest Android version code that may still be used, or null when nobody has to update.
+     */
+    public function oldestApp(): ?int
+    {
+        return $this->get(self::UPDATES)['oldest'];
     }
 
     /**

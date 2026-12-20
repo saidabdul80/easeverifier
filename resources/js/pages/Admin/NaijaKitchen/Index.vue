@@ -4,11 +4,12 @@ import AdsTab from '@/components/NaijaKitchen/AdsTab.vue';
 import CouponsTab from '@/components/NaijaKitchen/CouponsTab.vue';
 import IngredientsTab from '@/components/NaijaKitchen/IngredientsTab.vue';
 import PremiumTab from '@/components/NaijaKitchen/PremiumTab.vue';
+import UpdatesTab from '@/components/NaijaKitchen/UpdatesTab.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
-type Tab = 'users' | 'recipes' | 'ingredients' | 'feedback' | 'premium' | 'coupons' | 'ads';
+type Tab = 'users' | 'recipes' | 'ingredients' | 'feedback' | 'premium' | 'coupons' | 'ads' | 'updates';
 
 type Paginated<T> = {
     data: T[];
@@ -78,6 +79,7 @@ const props = defineProps<{
     premium: InstanceType<typeof PremiumTab>['$props']['premium'] | null;
     coupons: InstanceType<typeof CouponsTab>['$props']['coupons'] | null;
     ads: InstanceType<typeof AdsTab>['$props']['ads'] | null;
+    updates: InstanceType<typeof UpdatesTab>['$props']['updates'] | null;
     filters?: { search?: string; status?: string };
 }>();
 
@@ -244,6 +246,7 @@ const recipeHeaders = [
                 <v-tab value="premium">Premium</v-tab>
                 <v-tab value="coupons">Coupons</v-tab>
                 <v-tab value="ads">Ads</v-tab>
+                <v-tab value="updates">App updates</v-tab>
             </v-tabs>
             <v-divider />
 
@@ -368,6 +371,7 @@ const recipeHeaders = [
                 @page="(page, text) => visit('coupons', page, text)"
             />
             <AdsTab v-else-if="tab === 'ads' && ads" :ads="ads" />
+            <UpdatesTab v-else-if="tab === 'updates' && updates" :updates="updates" />
 
             <v-card-text v-else>
                 <v-select

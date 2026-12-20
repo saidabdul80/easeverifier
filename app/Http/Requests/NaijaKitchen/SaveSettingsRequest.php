@@ -26,6 +26,7 @@ class SaveSettingsRequest extends FormRequest
     {
         return match ($this->route('section')) {
             KitchenSettings::PREMIUM => ['locked' => ['required', 'boolean']],
+            KitchenSettings::UPDATES => ['oldest' => ['present', 'nullable', 'integer', 'between:1,100000']],
             KitchenSettings::REFERRAL => [
                 'enabled' => ['required', 'boolean'],
                 'reward_on' => ['required', Rule::in([KitchenSettings::ON_PAYMENT, KitchenSettings::ON_JOINING])],
@@ -55,6 +56,8 @@ class SaveSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'oldest.between' => 'Use the version code from Play Console, such as 3, not the version name.',
+            'oldest.integer' => 'Use the version code from Play Console, such as 3, not the version name.',
             'app_id.regex' => 'An AdMob app ID looks like ca-app-pub-1234567890123456~1234567890.',
             'app_id.required' => 'Add your AdMob app ID, or keep test adverts on.',
             'banner_id.regex' => 'An ad unit ID looks like ca-app-pub-1234567890123456/1234567890.',

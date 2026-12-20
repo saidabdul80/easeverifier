@@ -24,7 +24,7 @@ use Inertia\Response;
 
 class NaijaKitchenController extends Controller
 {
-    private const TABS = ['users', 'recipes', 'ingredients', 'feedback', 'premium', 'coupons', 'ads'];
+    private const TABS = ['users', 'recipes', 'ingredients', 'feedback', 'premium', 'coupons', 'ads', 'updates'];
 
     private const CHART_DAYS = 30;
 
@@ -44,6 +44,7 @@ class NaijaKitchenController extends Controller
             'premium' => $tab === 'premium' ? $this->premium($settings) : null,
             'coupons' => $tab === 'coupons' ? $this->coupons($request, $settings) : null,
             'ads' => $tab === 'ads' ? $settings->get(KitchenSettings::ADS) : null,
+            'updates' => $tab === 'updates' ? $settings->get(KitchenSettings::UPDATES) : null,
             'filters' => $request->only(['search', 'status']),
         ]);
     }
