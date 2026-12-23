@@ -103,8 +103,10 @@ class WAECResult implements ResultInterface
                 return $html;
             }
 
+            // The encrypted endpoints are not live: WAEC serves the legacy WebForms
+            // checker, whose form opens DisplayResult.aspx with these query params.
             $html = $this->request(
-                url: $this->baseUrl.'/Result/Display?'.http_build_query([
+                url: $this->baseUrl.'/DisplayResult.aspx?'.http_build_query([
                     'ExamNumber' => $payload['examNumber'],
                     'ExamYear' => $payload['examYear'],
                     'serial' => $payload['serial'],
@@ -310,6 +312,10 @@ class WAECResult implements ResultInterface
             || ($data['success'] ?? false) !== true
             || blank($data['q'] ?? null)
         ) {
+            Log::info('WAEC encrypt payload unavailable, falling back to legacy DisplayResult.aspx', [
+                'response_snippet' => mb_substr(trim(strip_tags($response)), 0, 120),
+            ]);
+
             return null;
         }
 

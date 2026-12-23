@@ -483,6 +483,56 @@ it('uses WAEC encrypted display flow instead of the retired DisplayResult endpoi
         ->and($gateway->calls[2]['url'])->toBe('https://www.waecdirect.org/Result/Display?q=encrypted-token');
 });
 
+it('falls back to the legacy WAEC DisplayResult.aspx endpoint when encryption is unavailable', function () {
+    $gateway = new class extends WAECResult
+    {
+        public array $calls = [];
+
+        protected function request(
+            string $url,
+            string $method,
+            string|array|null $payload,
+            array $headers,
+            string $cookieJar,
+            int $timeout,
+            bool $failOnHttpError = true,
+            string $step = 'request',
+        ): string {
+            $this->calls[] = compact('url', 'method', 'step');
+
+            return match (count($this->calls)) {
+                1 => '<html>WAEC form</html>',
+                2 => '<html><title>404 - File or directory not found.</title></html>',
+                3 => '<html>WAEC result</html>',
+                default => throw new RuntimeException('Unexpected WAEC request'),
+            };
+        }
+    };
+
+    $html = $gateway->fetchResult([
+        'txtExamNumber' => '4141607071',
+        'ExamYear' => '2025',
+        'ExamType' => 'MAY/JUN',
+        'txtPIN' => '123456789012',
+        'txtCardSerialNo' => 'WRN123456789',
+    ]);
+
+    expect($html)->toBe('<html>WAEC result</html>')
+        ->and($gateway->calls)->toHaveCount(3)
+        ->and($gateway->calls[2]['method'])->toBe('GET')
+        ->and($gateway->calls[2]['url'])->toBe('https://www.waecdirect.org/DisplayResult.aspx?ExamNumber=4141607071&ExamYear=2025&serial=WRN123456789&pin=123456789012&ExamType=MAY%2FJUN');
+});
+
+it('maps the legacy WAEC ResultError.aspx page to an invalid PIN error', function () {
+    $html = '<html><head><title> Error Page</title></head><body><span id="lblErrorTitle">INVALID CARDS SUPPLIED.</span><span id="lblErrorMsg">INVALID CARDS SUPPLIED.</span></body></html>';
+
+    expect((new WAECResult)->parseResult($html))->toBe([
+        'status' => 'error',
+        'code' => 'INVALID_PIN',
+        'message' => 'INVALID CARDS SUPPLIED.',
+    ]);
+});
+
 it('exposes an optional card serial field for legacy WAEC Direct cards', function () {
     $fields = collect(app(WAECInstantResult::class)->formFields());
 
