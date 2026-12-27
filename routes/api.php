@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AshMirror\ConfigController as AshMirrorConfigController;
+use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\NaijaKitchen\AuthController as NaijaKitchenAuthController;
 use App\Http\Controllers\Api\NaijaKitchen\CatalogueController as NaijaKitchenCatalogueController;
 use App\Http\Controllers\Api\NaijaKitchen\CheckoutController as NaijaKitchenCheckoutController;
@@ -38,6 +39,13 @@ Route::get('/', function () {
 
 Route::match(['get', 'post'], 'paygo/{publicSlug}/verify/{nin?}', [PublicPaygoVerificationController::class, 'verify']);
 Route::get('paygo/results/{reference}', [PublicPaygoVerificationController::class, 'pullResult'])->middleware('throttle:30,1');
+
+// Open blog API for third parties (read-only, published posts only)
+Route::prefix('v1/blog')->middleware('throttle:public-blog')->group(function () {
+    Route::get('posts', [PublicBlogController::class, 'index']);
+    Route::get('posts/{slug}', [PublicBlogController::class, 'show'])->where('slug', '[A-Za-z0-9\-]+');
+    Route::get('categories', [PublicBlogController::class, 'categories']);
+});
 
 // AshMirror mobile app
 Route::get('ash-mirror/v1/config', AshMirrorConfigController::class)->middleware('throttle:ash-mirror');

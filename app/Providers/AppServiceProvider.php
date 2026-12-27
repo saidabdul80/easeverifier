@@ -42,6 +42,8 @@ class AppServiceProvider extends ServiceProvider
             $request->bearerToken() ? Limit::perMinute(60)->by('naija-kitchen-token:'.hash('sha256', $request->bearerToken())) : null,
         ]));
 
+        RateLimiter::for('public-blog', fn (Request $request): Limit => Limit::perMinute(60)->by('public-blog:'.$request->ip()));
+
         RateLimiter::for('ash-mirror', fn (Request $request): Limit => Limit::perMinute(300)->by('ash-mirror:'.$request->ip()));
 
         // Stops someone guessing coupon codes
