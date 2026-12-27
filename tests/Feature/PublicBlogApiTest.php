@@ -90,3 +90,30 @@ it('lists categories with published post counts', function () {
     expect($data['Security']['posts'])->toBe(2)
         ->and($data['News']['posts'])->toBe(0);
 });
+
+it('returns stored relative cover paths as full URLs', function () {
+    makeBlogPost(['slug' => 'with-cover', 'featured_image' => '/images/blog/covers/guides-1.jpg']);
+    makeBlogPost(['slug' => 'external-cover', 'featured_image' => 'https://cdn.example.com/a.jpg']);
+
+    $this->getJson('/api/v1/blog/posts/with-cover')->assertJsonPath('data.featured_image', url('/images/blog/covers/guides-1.jpg'));
+    $this->getJson('/api/v1/blog/posts/external-cover')->assertJsonPath('data.featured_image', 'https://cdn.example.com/a.jpg');
+});
+
+it('fills missing featured images with a category cover and leaves existing ones', function () {
+    $empty = makeBlogPost(['category' => 'Security', 'featured_image' => null]);
+    $blank = makeBlogPost(['category' => 'Unknown', 'featured_image' => '']);
+    $kept = makeBlogPost(['featured_image' => 'https://cdn.example.com/a.jpg']);
+
+    $migration = require database_path('migrations/2026_12_27_000001_add_cover_images_to_blog_posts.php');
+    $migration->up();
+
+    expect($empty->fresh()->featured_image)->toBe('/images/blog/covers/security-'.(($empty->id % 3) + 1).'.jpg')
+        ->and($blank->fresh()->featured_image)->toStartWith('/images/blog/covers/guides-')
+        ->and($kept->fresh()->featured_image)->toBe('https://cdn.example.com/a.jpg')
+        ->and(public_path(ltrim($empty->fresh()->featured_image, '/')))->toBeFile();
+
+    $migration->down();
+
+    expect($empty->fresh()->featured_image)->toBeNull()
+        ->and($kept->fresh()->featured_image)->toBe('https://cdn.example.com/a.jpg');
+});

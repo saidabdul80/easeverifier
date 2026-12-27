@@ -30,7 +30,7 @@ class BlogPostResource extends JsonResource
             'slug' => $this->slug,
             'excerpt' => $this->excerpt,
             'content' => $this->when($this->withContent, $this->content),
-            'featured_image' => $this->featured_image,
+            'featured_image' => $this->featured_image ? url($this->featured_image) : null,
             'category' => $this->category,
             'tags' => $this->tags ?? [],
             'author' => $this->whenLoaded('author', fn () => ['name' => $this->author?->name]),
