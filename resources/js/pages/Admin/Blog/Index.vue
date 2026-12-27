@@ -16,7 +16,7 @@ interface Post {
 }
 
 const props = defineProps<{
-    posts: { data: Post[]; links: any; meta: any };
+    posts: { data: Post[]; current_page: number; last_page: number; per_page: number; total: number; from: number | null; to: number | null };
     filters: { status?: string; category?: string; search?: string };
     categories: string[];
 }>();
@@ -25,13 +25,23 @@ const search = ref(props.filters.search || '');
 const statusFilter = ref(props.filters.status || '');
 const categoryFilter = ref(props.filters.category || '');
 
-const applyFilters = () => {
+const currentPage = ref(props.posts.current_page || 1);
+
+watch(() => props.posts.current_page, (page) => { currentPage.value = page || 1; });
+
+const visit = (page = 1) => {
     router.get('/admin/blog', {
         search: search.value || undefined,
         status: statusFilter.value || undefined,
         category: categoryFilter.value || undefined,
-    }, { preserveState: true });
+        page: page > 1 ? page : undefined,
+    }, { preserveState: true, preserveScroll: page > 1 });
 };
+
+// Any filter change starts again from page 1.
+const applyFilters = () => visit(1);
+
+const goToPage = (page: number) => visit(page);
 
 watch([statusFilter, categoryFilter], applyFilters);
 
@@ -111,6 +121,20 @@ const formatDate = (date: string | null) => date ? new Date(date).toLocaleDateSt
                     </tr>
                 </tbody>
             </v-table>
+
+            <div v-if="posts.total > 0" class="d-flex flex-wrap align-center justify-space-between ga-2 pa-4">
+                <span class="text-caption text-grey">
+                    Showing {{ posts.from }} to {{ posts.to }} of {{ posts.total }} posts
+                </span>
+                <v-pagination
+                    v-if="posts.last_page > 1"
+                    v-model="currentPage"
+                    :length="posts.last_page"
+                    :total-visible="7"
+                    density="comfortable"
+                    @update:model-value="goToPage"
+                />
+            </div>
         </v-card>
     </AdminLayout>
 </template>
