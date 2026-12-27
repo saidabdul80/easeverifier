@@ -117,3 +117,30 @@ it('fills missing featured images with a category cover and leaves existing ones
     expect($empty->fresh()->featured_image)->toBeNull()
         ->and($kept->fresh()->featured_image)->toBe('https://cdn.example.com/a.jpg');
 });
+
+it('publishes the December 2026 trending posts once, with covers and existing images', function () {
+    User::factory()->create();
+    $migration = require database_path('migrations/2026_12_27_000002_add_trending_blog_posts_december_2026.php');
+
+    $migration->up();
+    $migration->up(); // re-running must not duplicate
+
+    $posts = BlogPost::all();
+    expect($posts)->toHaveCount(50)
+        ->and($posts->pluck('slug')->unique())->toHaveCount(50)
+        ->and($posts->where('status', 'published'))->toHaveCount(50)
+        ->and($posts->every(fn ($p) => $p->published_at->lte(now()) && in_array($p->category, BlogPost::getCategories(), true)))->toBeTrue();
+
+    foreach ($posts as $post) {
+        expect(public_path(ltrim($post->featured_image, '/')))->toBeFile();
+        preg_match_all('#src="(/images/[^"]+)"#', $post->content, $m);
+        foreach ($m[1] as $src) {
+            expect(public_path(ltrim($src, '/')))->toBeFile();
+        }
+    }
+
+    $this->getJson('/api/v1/blog/posts?per_page=50')->assertOk()->assertJsonPath('meta.total', 50);
+
+    $migration->down();
+    expect(BlogPost::count())->toBe(0);
+});

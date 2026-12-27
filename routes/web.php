@@ -127,7 +127,7 @@ Route::get('/about', function () {
 })->name('about');
 
 Route::get('/blog', [BlogController::class, 'index'])->name('blog');
-Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
+Route::get('/blog/{slug}', [BlogController::class, 'show'])->where('slug', '[A-Za-z0-9\-]+')->name('blog.show');
 
 Route::get('/contact', function () {
     return Inertia::render('Contact');

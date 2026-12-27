@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\BlogPost;
+use App\Models\BlogPostRedirect;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -71,6 +72,11 @@ class BlogPostSeeder extends Seeder
         ];
 
         foreach ($posts as $index => $post) {
+            // Posts merged into a longer guide stay retired.
+            if (BlogPostRedirect::isRedirected($post['slug'])) {
+                continue;
+            }
+
             BlogPost::updateOrCreate(
                 ['slug' => $post['slug']],
                 [

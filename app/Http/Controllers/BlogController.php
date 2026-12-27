@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
+use App\Models\BlogPostRedirect;
 use Inertia\Inertia;
 
 class BlogController extends Controller
@@ -29,11 +30,17 @@ class BlogController extends Controller
         ]);
     }
 
-    public function show(BlogPost $post)
+    public function show(string $slug)
     {
-        // Only show published posts
-        if ($post->status !== 'published') {
-            abort(404);
+        $post = BlogPost::where('slug', $slug)->where('status', 'published')->first();
+
+        if (! $post) {
+            // Retired posts were merged into longer guides: send readers and search engines there.
+            $target = BlogPostRedirect::targetFor($slug);
+
+            abort_if($target === null, 404);
+
+            return redirect()->route('blog.show', $target, 301);
         }
 
         $post->incrementViews();

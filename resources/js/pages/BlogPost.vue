@@ -105,5 +105,12 @@ const getCategoryIcon = (category: string): string => {
 .blog-content :deep(li) { margin-bottom: 0.5rem; }
 .blog-content :deep(code) { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; }
 .blog-content :deep(pre) { background: #1e1e1e; color: #fff; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; }
+.blog-content :deep(figure) { margin: 1.75rem 0; }
+.blog-content :deep(img) { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.blog-content :deep(figcaption) { margin-top: 0.5rem; font-size: 0.8rem; color: #6b7280; }
+.blog-content :deep(figcaption a) { color: inherit; }
+.blog-content :deep(table) { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.95rem; display: block; overflow-x: auto; }
+.blog-content :deep(th), .blog-content :deep(td) { border: 1px solid #e5e7eb; padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }
+.blog-content :deep(th) { background: #f3f8f4; font-weight: 600; }
 .related-image { height: 120px; background-size: cover; background-position: center; }
 </style>

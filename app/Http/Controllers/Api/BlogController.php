@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BlogPostResource;
 use App\Models\BlogPost;
+use App\Models\BlogPostRedirect;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -46,7 +48,7 @@ class BlogController extends Controller
             ->header('Cache-Control', self::CACHE_HEADER);
     }
 
-    public function show(string $slug): JsonResponse
+    public function show(string $slug): JsonResponse|RedirectResponse
     {
         $post = BlogPost::query()
             ->with('author:id,name')
@@ -55,7 +57,11 @@ class BlogController extends Controller
             ->first();
 
         if (! $post) {
-            return response()->json(['message' => 'Blog post not found.'], 404);
+            $target = BlogPostRedirect::targetFor($slug);
+
+            return $target === null
+                ? response()->json(['message' => 'Blog post not found.'], 404)
+                : redirect()->to(url('/api/v1/blog/posts/'.$target), 301);
         }
 
         return (new BlogPostResource($post))
