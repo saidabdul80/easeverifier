@@ -1,16 +1,6 @@
 <laravel-boost-guidelines>
 === foundation rules ===
 
-# Critical Database Safety Rule
-
-- Never run any command that can clear, refresh, wipe, reset, truncate, migrate fresh, roll back, reseed, or otherwise destructively modify any database unless the user explicitly asks for that exact destructive action in the current message.
-- Never write or modify PHP tests in a way that can clear, refresh, wipe, reset, truncate, migrate fresh, roll back, reseed, or otherwise destructively modify MySQL, production, staging, or local development databases.
-- Do not add `RefreshDatabase`, `DatabaseMigrations`, `DatabaseTruncation`, `DatabaseTransactions`, manual table truncation, destructive SQL, or migration-refresh logic to PHP tests unless the test is provably isolated to sqlite `:memory:` before Laravel boots and the user has approved that testing approach.
-- Before running any test, migration, seeder, tinker command, or Artisan command that may touch the database, first prove the active connection is a safe test database. For tests, this must be sqlite with `DB_DATABASE=:memory:` verified before Laravel test setup can run. Do not rely on cached config, `.env`, or `phpunit.xml` by assumption.
-- Do not run `php artisan test`, `pest`, `phpunit`, `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, `schema:dump --prune`, destructive SQL, or any similar command against MySQL, production, staging, or local development databases.
-- In this repository, the only approved test commands are `composer test`, `composer test:safe`, or `APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test ...`. Do not run raw `php artisan test` unless those environment variables are present in the same command.
-- If verification needs database access and safety cannot be proven first, stop and ask the user instead of running the command.
-
 # Laravel Boost Guidelines
 
 The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to enhance the user's satisfaction building Laravel applications.
@@ -18,10 +8,11 @@ The Laravel Boost guidelines are specifically curated by Laravel maintainers for
 ## Foundational Context
 This application is a Laravel application and its main Laravel ecosystems package & versions are below. You are an expert with them all. Ensure you abide by these specific packages & versions.
 
-- php - 8.2.30
+- php - 8.4.19
 - inertiajs/inertia-laravel (INERTIA) - v2
 - laravel/fortify (FORTIFY) - v1
 - laravel/framework (LARAVEL) - v12
+- laravel/passport (PASSPORT) - v13
 - laravel/prompts (PROMPTS) - v0
 - laravel/wayfinder (WAYFINDER) - v0
 - tightenco/ziggy (ZIGGY) - v2
@@ -128,12 +119,12 @@ protected function isAccessible(User $user, ?string $path = null): bool
 - Typically, keys in an Enum should be TitleCase. For example: `FavoritePerson`, `BestLake`, `Monthly`.
 
 
-=== herd rules ===
+=== tests rules ===
 
-## Laravel Herd
+## Test Enforcement
 
-- The application is served by Laravel Herd and will be available at: https?://[kebab-case-project-dir].test. Use the `get-absolute-url` tool to generate URLs for the user to ensure valid URLs.
-- You must not run any commands to make the site available via HTTP(s). It is _always_ available through Laravel Herd.
+- Every change must be programmatically tested. Write a new test or update an existing test, then run the affected tests to make sure they pass.
+- Run the minimum number of tests needed to ensure code quality and speed. Use `php artisan test` with a specific filename or filter.
 
 
 === inertia-laravel/core rules ===

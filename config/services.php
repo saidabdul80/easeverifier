@@ -85,4 +85,12 @@ return [
         'instant_timeout' => env('WAEC_INSTANT_TIMEOUT', 35),
     ],
 
+    // Base64 photos in verification responses are moved to this (private) disk and
+    // served as short-lived signed URLs. An empty disk keeps photos inline in the DB.
+    'verification_photos' => [
+        'disk' => env('VERIFICATION_PHOTOS_DISK', 's3'),
+        'prefix' => env('VERIFICATION_PHOTOS_PREFIX', 'verification-photos'),
+        'url_ttl_minutes' => (int) env('VERIFICATION_PHOTOS_URL_TTL', 15),
+    ],
+
 ];

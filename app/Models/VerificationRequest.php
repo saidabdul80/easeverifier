@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\VerificationResponseData;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -40,7 +41,7 @@ class VerificationRequest extends Model
     {
         return [
             'request_data' => 'array',
-            'response_data' => 'array',
+            'response_data' => VerificationResponseData::class,
             'amount_charged' => 'decimal:2',
             'completed_at' => 'datetime',
         ];

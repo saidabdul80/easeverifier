@@ -373,6 +373,9 @@ class VerificationEngine
                     'completed_at' => now(),
                 ]);
 
+                // Return the stored payload: photos are now signed storage URLs, not base64.
+                $data = $verificationRequest->response_data ?? $data;
+
                 // Log::info('Verification successful: ' , [$result]);
                 return VerificationResult::success($data, $result->responseTime, $provider->id, $isSandbox);
             }
