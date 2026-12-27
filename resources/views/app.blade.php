@@ -31,7 +31,22 @@
             }
         </style>
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ $seo['title'] ?? config('app.name', 'Laravel') }}</title>
+        @isset($seo)
+            {{-- Rendered on the server so crawlers see them without running JavaScript. --}}
+            <meta name="description" content="{{ $seo['description'] }}">
+            <link rel="canonical" href="{{ $seo['canonical'] }}">
+            <meta property="og:title" content="{{ $seo['title'] }}">
+            <meta property="og:description" content="{{ $seo['description'] }}">
+            <meta property="og:type" content="{{ $seo['og_type'] }}">
+            <meta property="og:url" content="{{ $seo['canonical'] }}">
+            @if (! empty($seo['image']))
+                <meta property="og:image" content="{{ $seo['image'] }}">
+            @endif
+            @if (! empty($seo['schema']))
+                <script type="application/ld+json">{!! json_encode($seo['schema'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+            @endif
+        @endisset
 
         <link rel="icon" href="/ashlabtech.png" type="image/png">
         <link rel="icon" href="/ashlabtech.png" type="image/png">

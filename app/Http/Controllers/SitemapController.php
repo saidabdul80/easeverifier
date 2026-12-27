@@ -27,8 +27,14 @@ class SitemapController extends Controller
             ['url' => '/register', 'priority' => '0.6', 'changefreq' => 'monthly'],
         ];
 
-        // Get published blog posts
-        $blogPosts = BlogPost::published()
+        if (\App\Support\BlogMeta::canonicalElsewhere()) {
+            $staticPages = array_values(array_filter($staticPages, fn (array $page) => $page['url'] !== '/blog'));
+        } else {
+            $staticPages[] = ['url' => '/editorial-policy', 'priority' => '0.4', 'changefreq' => 'yearly'];
+        }
+
+        // Blog posts canonical on another domain are listed in that domain's sitemap, not here.
+        $blogPosts = \App\Support\BlogMeta::canonicalElsewhere() ? collect() : BlogPost::published()
             ->select('slug', 'updated_at')
             ->orderBy('published_at', 'desc')
             ->get();

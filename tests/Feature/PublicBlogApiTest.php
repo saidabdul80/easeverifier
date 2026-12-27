@@ -36,7 +36,7 @@ it('lists only published posts without auth, newest first', function () {
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.slug', $newer->slug)
         ->assertJsonPath('data.1.slug', $older->slug)
-        ->assertJsonPath('data.0.author.name', 'Ease Team')
+        ->assertJsonPath('data.0.author.name', 'AshLab Tech Editorial Team')
         ->assertJsonPath('meta.total', 2);
 
     expect($response->json('data.0'))->not->toHaveKey('content');
@@ -65,7 +65,7 @@ it('shows a published post with full content and does not count a view', functio
     $this->getJson('/api/v1/blog/posts/how-to-verify')
         ->assertOk()
         ->assertJsonPath('data.slug', 'how-to-verify')
-        ->assertJsonPath('data.content', '<p>Full body content</p>')
+        ->assertJsonPath('data.content', fn (string $content) => str_starts_with($content, '<p>Full body content</p>') && str_contains($content, 'data-blog-notice'))
         ->assertJsonPath('data.url', route('blog.show', 'how-to-verify'));
 
     expect($post->fresh()->views)->toBe(7);

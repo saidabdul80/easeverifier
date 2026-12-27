@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
 use App\Models\BlogPostRedirect;
+use App\Support\BlogMeta;
+use App\Support\BlogPostNotice;
 use Inertia\Inertia;
 
 class BlogController extends Controller
@@ -27,7 +29,8 @@ class BlogController extends Controller
             'posts' => $posts,
             'hottestPosts' => $hottestPosts,
             'categories' => $categories,
-        ]);
+            'byline' => BlogMeta::byline(),
+        ])->withViewData(['seo' => BlogMeta::forIndex()]);
     }
 
     public function show(string $slug)
@@ -45,6 +48,9 @@ class BlogController extends Controller
 
         $post->incrementViews();
         $post->load('author:id,name');
+        $seo = BlogMeta::forPost($post);
+        // Served with the official-websites list and disclaimer; never saved back.
+        $post->content = BlogPostNotice::apply($post);
 
         $relatedPosts = BlogPost::published()
             ->where('id', '!=', $post->id)
@@ -56,6 +62,7 @@ class BlogController extends Controller
         return Inertia::render('BlogPost', [
             'post' => $post,
             'relatedPosts' => $relatedPosts,
-        ]);
+            'byline' => BlogMeta::byline(),
+        ])->withViewData(['seo' => $seo]);
     }
 }

@@ -129,6 +129,18 @@ Route::get('/about', function () {
 Route::get('/blog', [BlogController::class, 'index'])->name('blog');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->where('slug', '[A-Za-z0-9\-]+')->name('blog.show');
 
+Route::get('/editorial-policy', function () {
+    return Inertia::render('EditorialPolicy', ['byline' => \App\Support\BlogMeta::byline()])
+        ->withViewData(['seo' => [
+            'title' => 'Editorial Policy | EaseVerifier Blog',
+            'description' => 'Who writes the EaseVerifier blog, how we research and fact-check posts, how we handle corrections, and our independence from government agencies.',
+            'canonical' => url('/editorial-policy'),
+            'og_type' => 'website',
+            'image' => null,
+            'schema' => null,
+        ]]);
+})->name('editorial-policy');
+
 Route::get('/contact', function () {
     return Inertia::render('Contact');
 })->name('contact');

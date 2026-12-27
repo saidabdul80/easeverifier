@@ -53,13 +53,8 @@ const formatDate = (date: string) =>
 
 <template>
     <Head title="Blog - Identity Verification News & Insights | EaseVerifier">
-        <meta name="description" content="Stay updated with the latest news on identity verification, KYC compliance, fraud prevention, and API integration tips from EaseVerifier's expert team." />
         <meta name="keywords" content="identity verification blog, KYC news Nigeria, NIN verification updates, fintech compliance, fraud prevention tips" />
-        <meta property="og:title" content="Blog - EaseVerifier" />
-        <meta property="og:description" content="Expert insights on identity verification, KYC compliance, and fraud prevention for Nigerian businesses." />
-        <meta property="og:type" content="blog" />
         <meta name="google-adsense-account" content="ca-pub-5615909705062666">
-        <link rel="canonical" href="https://verify.ashlabtech.ng/blog" />
     </Head>
 
     <v-app class="blog-app">

@@ -21,6 +21,7 @@ interface Post {
 const props = defineProps<{
     post: Post;
     relatedPosts: Post[];
+    byline: { name: string; bio: string; url: string };
 }>();
 
 const formatDate = (date: string) => new Date(date).toLocaleDateString('en-NG', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -37,12 +38,7 @@ const getCategoryIcon = (category: string): string => {
 
 <template>
     <Head :title="`${post.meta_title || post.title} | EaseVerifier Blog`">
-        <meta name="description" :content="post.meta_description || post.excerpt" />
-        <meta property="og:title" :content="post.title" />
-        <meta property="og:description" :content="post.excerpt" />
-        <meta property="og:type" content="article" />
         <meta name="google-adsense-account" content="ca-pub-5615909705062666" />
-        <link rel="canonical" :href="`https://verify.ashlabtech.ng/blog/${post.slug}`" />
     </Head>
     <v-app>
         <PublicTopNav current="blog" />
@@ -57,7 +53,7 @@ const getCategoryIcon = (category: string): string => {
                     <v-chip color="secondary" class="mb-4">{{ post.category }}</v-chip>
                     <h1 class="text-h3 font-weight-bold mb-4">{{ post.title }}</h1>
                     <div class="d-flex align-center text-grey mb-6">
-                        <span>By {{ post.author?.name || 'EaseVerifier Team' }}</span>
+                        <span>By <Link href="/editorial-policy" class="text-primary text-decoration-none">{{ byline.name }}</Link></span>
                         <v-divider vertical class="mx-3" />
                         <span>{{ formatDate(post.published_at) }}</span>
                         <v-divider vertical class="mx-3" />
@@ -68,6 +64,11 @@ const getCategoryIcon = (category: string): string => {
 
                     <div class="blog-content text-body-1" v-html="post.content" />
                     <AdSenseInArticle />
+
+                    <p class="text-body-2 text-grey mt-8 pt-4 author-line">
+                        Written by {{ byline.name }}.
+                        <Link href="/editorial-policy" class="text-grey">Editorial policy</Link>
+                    </p>
                 </article>
 
                 <v-divider class="my-12" />
@@ -108,6 +109,9 @@ const getCategoryIcon = (category: string): string => {
 .blog-content :deep(figure) { margin: 1.75rem 0; }
 .blog-content :deep(img) { display: block; max-width: 100%; height: auto; border-radius: 12px; }
 .blog-content :deep(figcaption) { margin-top: 0.5rem; font-size: 0.8rem; color: #6b7280; }
+.author-line { border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.blog-content :deep(.blog-notice) { margin-top: 2.5rem; padding: 1.25rem 1.5rem; border-left: 4px solid #1b5e20; background: #f1f8f2; border-radius: 8px; font-size: 0.95rem; }
+.blog-content :deep(.blog-notice h2) { font-size: 1.15rem; margin-top: 0; }
 .blog-content :deep(figcaption a) { color: inherit; }
 .blog-content :deep(table) { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.95rem; display: block; overflow-x: auto; }
 .blog-content :deep(th), .blog-content :deep(td) { border: 1px solid #e5e7eb; padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }
