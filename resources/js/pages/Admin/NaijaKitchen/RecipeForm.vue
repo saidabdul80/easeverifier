@@ -4,9 +4,9 @@ import MatchingItems, {
     type Kind,
 } from '@/components/NaijaKitchen/MatchingItems.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import RecipePhotoCard from './RecipePhotoCard.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import RecipePhotoCard from './RecipePhotoCard.vue';
 
 type Status = 'draft' | 'published' | 'hidden';
 
@@ -31,6 +31,7 @@ const props = defineProps<{
         items: { n: string; k: Kind; s?: string[] }[];
         status: Status;
         photo_credit: string | null;
+        video: string | null;
     } | null;
     photoUrl: string | null;
     categories: string[];
@@ -63,7 +64,31 @@ const form = useForm({
         (item): Item => ({ name: item.n, kind: item.k, swaps: item.s ?? [] }),
     ),
     status: (recipe?.status ?? 'draft') as Status,
+    video: recipe?.video ? `https://youtu.be/${recipe.video}` : '',
+    notify: true,
 });
+
+// The same reading of a YouTube link as the server's NaijaKitchenRecipe::videoId
+const videoId = (link: string | null) => {
+    const text = (link ?? '').trim();
+    if (/^[\w-]{11}$/.test(text)) return text;
+    const match = text.match(
+        /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})(?:[?&#/].*)?$/i,
+    );
+    return match ? match[1] : null;
+};
+const newVideo = computed(() => {
+    const id = videoId(form.video);
+    return id !== null && id !== (recipe?.video ?? null);
+});
+// A notification is offered for a new video, or for a recipe going into the app for the first time
+const announce = computed(() =>
+    newVideo.value
+        ? 'video'
+        : recipe?.status !== 'published' && recipe?.status !== 'hidden'
+          ? 'recipe'
+          : null,
+);
 
 const isLive = recipe !== null && recipe.status !== 'draft';
 const lines = (text: string) =>
@@ -131,6 +156,8 @@ const save = (status: Status) => {
         steps: data.steps.filter(
             (step) => step.title?.trim() || step.text?.trim(),
         ),
+        notify:
+            data.notify && announce.value !== null && status === 'published',
     }));
     const options = {
         preserveScroll: true,
@@ -175,7 +202,13 @@ const destroy = () =>
             </div>
         </v-alert>
 
-        <RecipePhotoCard v-if="recipe" :recipe-id="recipe.id" :photo-url="photoUrl" :credit="recipe.photo_credit" class="mb-6" />
+        <RecipePhotoCard
+            v-if="recipe"
+            :recipe-id="recipe.id"
+            :photo-url="photoUrl"
+            :credit="recipe.photo_credit"
+            class="mb-6"
+        />
         <form @submit.prevent="save(isLive ? form.status : 'published')">
             <v-row>
                 <v-col cols="12" md="8">
@@ -406,11 +439,49 @@ const destroy = () =>
                         </v-card-text>
                     </v-card>
 
+                    <v-card class="mb-6">
+                        <v-card-title class="text-subtitle-1 font-weight-bold"
+                            >Video</v-card-title
+                        >
+                        <v-card-text>
+                            <v-text-field
+                                v-model="form.video"
+                                label="YouTube link (optional)"
+                                placeholder="https://youtu.be/…"
+                                hint="Shows on the recipe page in the app. Leave empty for no video."
+                                persistent-hint
+                                clearable
+                                variant="outlined"
+                                density="compact"
+                                :error-messages="form.errors.video"
+                            />
+                            <v-img
+                                v-if="videoId(form.video)"
+                                :src="`https://i.ytimg.com/vi/${videoId(form.video)}/hqdefault.jpg`"
+                                aspect-ratio="1.78"
+                                cover
+                                class="mt-3 rounded"
+                            />
+                        </v-card-text>
+                    </v-card>
+
                     <v-card>
                         <v-card-title class="text-subtitle-1 font-weight-bold"
                             >Publish</v-card-title
                         >
                         <v-card-text>
+                            <v-checkbox
+                                v-if="announce"
+                                v-model="form.notify"
+                                density="compact"
+                                hide-details
+                                class="mb-3"
+                                :label="
+                                    announce === 'video'
+                                        ? 'Send everyone a notification about the new video'
+                                        : 'Send everyone a notification about this new recipe'
+                                "
+                            />
                             <p class="text-body-2 text-grey mb-4">
                                 {{
                                     !isLive

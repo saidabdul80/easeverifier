@@ -54,8 +54,9 @@ it('starts with the recipes that ship in the app, unchanged', function () {
         ->and(count($sent['recipes']))->toBe(459)
         ->and(collect($sent['recipes'])->where('hidden', true)->pluck('id')->all())->toBe(['r275', 'r329', 'r388', 'r390', 'r394', 'r400', 'r423', 'r460']);
 
+    // Dodo is the one recipe with more than the files: its video, added later
     foreach ($shipped['recipes'] as $index => $recipe) {
-        expect($sent['recipes'][$index])->toEqual(['hidden' => false, ...$recipe]);
+        expect($sent['recipes'][$index])->toEqual(['hidden' => false, ...$recipe, ...($recipe['id'] === 'r145' ? ['video' => 'X3WIyXLU11I'] : [])]);
     }
 });
 

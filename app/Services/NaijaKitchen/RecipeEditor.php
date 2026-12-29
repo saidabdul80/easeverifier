@@ -21,7 +21,8 @@ class RecipeEditor
             $recipe ??= $this->newRecipe();
 
             $recipe->fill([
-                ...Arr::except($input, ['steps', 'items']),
+                ...Arr::except($input, ['steps', 'items', 'video', 'notify']),
+                ...(array_key_exists('video', $input) ? ['video' => NaijaKitchenRecipe::videoId($input['video'])] : []),
                 'minutes' => $input['minutes'] ?? 0,
                 'steps' => array_map(fn (array $step): array => [(string) ($step['title'] ?? ''), $step['text']], array_values($input['steps'])),
                 'items' => $this->items(array_values($input['items'])),

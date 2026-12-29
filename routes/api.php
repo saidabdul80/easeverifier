@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\NaijaKitchen\AuthController as NaijaKitchenAuthController;
 use App\Http\Controllers\Api\NaijaKitchen\CatalogueController as NaijaKitchenCatalogueController;
 use App\Http\Controllers\Api\NaijaKitchen\CheckoutController as NaijaKitchenCheckoutController;
+use App\Http\Controllers\Api\NaijaKitchen\DeviceController as NaijaKitchenDeviceController;
 use App\Http\Controllers\Api\NaijaKitchen\EventController as NaijaKitchenEventController;
 use App\Http\Controllers\Api\NaijaKitchen\FeedbackController as NaijaKitchenFeedbackController;
 use App\Http\Controllers\Api\NaijaKitchen\PhotoController as NaijaKitchenPhotoController;
@@ -55,6 +56,7 @@ Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(f
     Route::post('auth/google', [NaijaKitchenAuthController::class, 'google']);
     Route::get('recipes', [NaijaKitchenRecipeController::class, 'index']);
     Route::get('catalogue', NaijaKitchenCatalogueController::class);
+    Route::delete('devices', [NaijaKitchenDeviceController::class, 'destroy']);
     Route::get('photos/{file}', NaijaKitchenPhotoController::class)->where('file', '[a-z0-9]{1,10}-[a-z0-9]{8}(-s)?\\.webp');
 
     Route::middleware('naija-kitchen.auth')->group(function () {
@@ -63,6 +65,7 @@ Route::prefix('naija-kitchen/v1')->middleware('throttle:naija-kitchen')->group(f
         Route::post('auth/logout', [NaijaKitchenAuthController::class, 'logout']);
         Route::put('recipes/{recipeId}/reaction', [NaijaKitchenRecipeController::class, 'react'])->where('recipeId', '[rb]\d{1,6}');
         Route::post('events', [NaijaKitchenEventController::class, 'store']);
+        Route::put('devices', [NaijaKitchenDeviceController::class, 'store']);
         Route::post('feedback', [NaijaKitchenFeedbackController::class, 'store']);
         Route::post('codes', [NaijaKitchenCheckoutController::class, 'useCode'])->middleware('throttle:naija-kitchen-codes');
         Route::post('checkout', [NaijaKitchenCheckoutController::class, 'store'])->middleware('throttle:naija-kitchen-codes');

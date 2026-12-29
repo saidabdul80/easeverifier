@@ -8,10 +8,12 @@ use App\Http\Requests\NaijaKitchen\SaveRecipeRequest;
 use App\Http\Requests\NaijaKitchen\UpdateIngredientRequest;
 use App\Models\NaijaKitchenIngredient;
 use App\Models\NaijaKitchenRecipe;
+use App\Services\NaijaKitchen\PushNotifications;
 use App\Services\NaijaKitchen\RecipeEditor;
 use App\Services\NaijaKitchen\RecipePhotos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -29,7 +31,7 @@ class NaijaKitchenRecipeController extends Controller
     {
         $recipe = $editor->save($request->validated());
 
-        return redirect(self::RECIPES_TAB)->with('success', $this->savedMessage($recipe));
+        return redirect(self::RECIPES_TAB)->with('success', $this->savedMessage($recipe).$this->announce($request, $recipe, null, null));
     }
 
     public function edit(NaijaKitchenRecipe $recipe): Response
@@ -39,9 +41,10 @@ class NaijaKitchenRecipeController extends Controller
 
     public function update(SaveRecipeRequest $request, NaijaKitchenRecipe $recipe, RecipeEditor $editor): RedirectResponse
     {
+        [$wasStatus, $hadVideo] = [$recipe->status, $recipe->video];
         $editor->save($request->validated(), $recipe);
 
-        return redirect(self::RECIPES_TAB)->with('success', $this->savedMessage($recipe));
+        return redirect(self::RECIPES_TAB)->with('success', $this->savedMessage($recipe).$this->announce($request, $recipe, $wasStatus, $hadVideo));
     }
 
     /**
@@ -105,6 +108,31 @@ class NaijaKitchenRecipeController extends Controller
 
         return NaijaKitchenIngredient::query()->orderBy('name')->get(['name', 'is_basic'])
             ->map(fn (NaijaKitchenIngredient $ingredient): array => [...$ingredient->only(['name', 'is_basic']), 'swaps' => $usualSwaps[$ingredient->name] ?? []]);
+    }
+
+    /**
+     * Tells every phone about a new video, or else a newly published recipe, when the admin ticked "Send a notification".
+     * The message says to open the recipe, and the app fetches the latest recipes first.
+     */
+    private function announce(SaveRecipeRequest $request, NaijaKitchenRecipe $recipe, ?string $wasStatus, ?string $hadVideo): string
+    {
+        $newVideo = $recipe->video && $recipe->video !== $hadVideo;
+        $newRecipe = $wasStatus === null || $wasStatus === NaijaKitchenRecipe::DRAFT; // not a hidden one shown again
+        if (! $request->boolean('notify') || $recipe->status !== NaijaKitchenRecipe::PUBLISHED || ! ($newVideo || $newRecipe)) {
+            return '';
+        }
+
+        $push = app(PushNotifications::class);
+        if (! $push->ready()) {
+            return ' No notification was sent: Firebase isn\'t set up on the server yet.';
+        }
+
+        $name = trim(preg_replace('/\s*\(.*$/', '', $recipe->title)) ?: $recipe->title;
+        $sent = $newVideo
+            ? $push->toEveryone("New video: {$name}", 'Watch how it\'s made, step by step, in Naija Kitchen.', PushNotifications::VIDEOS, ['open' => $recipe->recipe_id, 'refresh' => 'recipes'])
+            : $push->toEveryone("New recipe: {$name}", Str::limit((string) $recipe->about, 180) ?: 'See how to make it in Naija Kitchen.', PushNotifications::NEWS, ['open' => $recipe->recipe_id, 'refresh' => 'recipes']);
+
+        return $sent ? ' Everyone with the app was sent a notification.' : ' The notification couldn\'t be sent. Save again with the box ticked to retry.';
     }
 
     private function savedMessage(NaijaKitchenRecipe $recipe): string

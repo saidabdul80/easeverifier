@@ -46,8 +46,26 @@ class NaijaKitchenRecipe extends Model
 
     protected $fillable = [
         'title', 'local_name', 'category', 'origin', 'region', 'minutes', 'serves_amount', 'serves_label', 'about', 'storage',
-        'ingredients', 'steps', 'serve_with', 'tips', 'roles', 'items', 'status',
+        'ingredients', 'steps', 'serve_with', 'tips', 'roles', 'items', 'status', 'video',
     ];
+
+    /**
+     * The YouTube video id in a link the admin pastes: youtu.be/ID, youtube.com/watch?v=ID, /shorts/ID, /embed/ID or the bare ID.
+     */
+    public static function videoId(?string $link): ?string
+    {
+        $link = trim((string) $link);
+        if ($link === '') {
+            return null;
+        }
+        if (preg_match('/^[\w-]{11}$/', $link)) {
+            return $link;
+        }
+
+        $pattern = '~^(?:https?://)?(?:www\.|m\.|music\.)?(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/|v/))([\w-]{11})(?:[?&#/].*)?$~i';
+
+        return preg_match($pattern, $link, $match) ? $match[1] : null;
+    }
 
     protected static function booted(): void
     {
@@ -95,6 +113,7 @@ class NaijaKitchenRecipe extends Model
             'role' => $this->roles,
             'items' => $this->items,
             'hidden' => $this->status === self::HIDDEN,
+            ...($this->video ? ['video' => $this->video] : []),
             ...($this->photo ? ['photo' => url("/api/naija-kitchen/v1/photos/{$this->photo}.webp"), 'credit' => (string) $this->photo_credit] : []),
         ];
     }

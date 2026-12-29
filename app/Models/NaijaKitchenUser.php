@@ -35,6 +35,11 @@ class NaijaKitchenUser extends Model
         return $this->hasMany(NaijaKitchenToken::class);
     }
 
+    public function devices(): HasMany
+    {
+        return $this->hasMany(NaijaKitchenDevice::class);
+    }
+
     public function reactions(): HasMany
     {
         return $this->hasMany(NaijaKitchenReaction::class);

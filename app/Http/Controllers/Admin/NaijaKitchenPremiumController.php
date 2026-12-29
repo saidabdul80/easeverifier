@@ -13,6 +13,7 @@ use App\Models\NaijaKitchenUser;
 use App\Services\NaijaKitchen\CouponCodes;
 use App\Services\NaijaKitchen\KitchenSettings;
 use App\Services\NaijaKitchen\PremiumAccess;
+use App\Services\NaijaKitchen\PushNotifications;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,6 +73,8 @@ class NaijaKitchenPremiumController extends Controller
     {
         $days = (int) $request->validate(['days' => ['required', 'integer', 'between:1,3650']])['days'];
         $premium->extend($naijaKitchenUser, NaijaKitchenSubscription::ADMIN, 'Given by '.$request->user()->name, fn (CarbonInterface $start) => $start->copy()->addDays($days));
+        $until = $naijaKitchenUser->premiumUntil()->format('j M Y');
+        PushNotifications::later(fn (PushNotifications $push) => $push->toUser($naijaKitchenUser, 'You have Premium', "Enjoy everything in Naija Kitchen until {$until}.", PushNotifications::ACCOUNT, ['open' => 'plan']));
 
         return back()->with('success', "{$naijaKitchenUser->name} has Premium until {$naijaKitchenUser->premiumUntil()->format('j M Y')}.");
     }

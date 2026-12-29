@@ -66,6 +66,11 @@ return [
         'play_package' => env('NAIJA_KITCHEN_PLAY_PACKAGE', 'ng.naijakitchen.app'),
         'play_credentials' => env('NAIJA_KITCHEN_PLAY_CREDENTIALS'),
         'play_api' => env('NAIJA_KITCHEN_PLAY_API', 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'),
+        // Notifications: the Firebase project in the app's google-services.json, and a key allowed to send in it.
+        // Without a key of its own, the Play key above is used.
+        'firebase_project' => env('NAIJA_KITCHEN_FIREBASE_PROJECT', 'naijakitchen-5f3fd'),
+        'firebase_credentials' => env('NAIJA_KITCHEN_FIREBASE_CREDENTIALS'),
+        'fcm_api' => env('NAIJA_KITCHEN_FCM_API', 'https://fcm.googleapis.com/v1/projects'),
         'publisher' => env('NAIJA_KITCHEN_PUBLISHER', 'the Naija Kitchen team'),
         'support_email' => env('NAIJA_KITCHEN_SUPPORT_EMAIL'),
     ],

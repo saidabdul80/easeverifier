@@ -8,9 +8,12 @@ use App\Models\NaijaKitchenBoard;
 use App\Models\NaijaKitchenBoardCode;
 use App\Models\NaijaKitchenUser;
 use App\Services\NaijaKitchen\PremiumAccess;
+use App\Services\NaijaKitchen\PushNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Timetables and shopping lists shared between people. The owner can always change
@@ -79,6 +82,8 @@ class ShareController extends Controller
                 'data' => $this->present($board->refresh()->load(['owner:id,name', 'changedBy:id,name']), $user, true),
             ], 409);
         }
+
+        $this->tellOthers($saved, $user);
 
         return response()->json(['success' => true, 'data' => $this->present($saved->load(['owner:id,name', 'changedBy:id,name']), $user, true)]);
     }
@@ -170,6 +175,12 @@ class ShareController extends Controller
             }
 
             $board->members()->attach($person->id);
+
+            if ($board->isOwnedBy($user)) { // when they scan a code, they are the one joining and already know
+                $what = $this->label($board);
+                PushNotifications::later(fn (PushNotifications $push) => $push->toUser($person, "{$user->name} shared {$what} with you",
+                    'Open Naija Kitchen to see it.', PushNotifications::SHARED, ['open' => "shared:{$board->id}", 'kind' => $board->kind]));
+            }
         }
 
         $mine = $board->isOwnedBy($user);
@@ -203,6 +214,28 @@ class ShareController extends Controller
             'changed_by' => $board->changedBy?->name,
             'updated_at' => $board->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Everyone else on the board hears about a change, at most once every half hour, so a busy shopping trip isn't a stream of buzzing.
+     */
+    private function tellOthers(NaijaKitchenBoard $board, NaijaKitchenUser $user): void
+    {
+        $others = NaijaKitchenUser::query()->whereKey([$board->naija_kitchen_user_id, ...$board->members()->pluck('naija_kitchen_users.id')])->whereKeyNot($user->id)->get()
+            ->filter(fn (NaijaKitchenUser $person): bool => Cache::add("naija-kitchen:push:board:{$board->id}:{$person->id}", true, now()->addMinutes(30)));
+
+        if ($others->isEmpty()) {
+            return;
+        }
+
+        $what = $this->label($board);
+        PushNotifications::later(fn (PushNotifications $push) => $others->each(fn (NaijaKitchenUser $person) => $push->toUser($person, "{$user->name} changed {$what}",
+            'See the latest in Naija Kitchen.', PushNotifications::SHARED, ['open' => "shared:{$board->id}", 'kind' => $board->kind])));
+    }
+
+    private function label(NaijaKitchenBoard $board): string
+    {
+        return $board->kind === NaijaKitchenBoard::PLAN ? 'a food timetable' : 'the shopping list "'.Str::limit((string) ($board->data['name'] ?? 'Shopping list'), 40).'"';
     }
 
     private function user(Request $request): NaijaKitchenUser

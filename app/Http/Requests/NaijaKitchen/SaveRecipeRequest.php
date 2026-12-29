@@ -57,6 +57,12 @@ class SaveRecipeRequest extends FormRequest
             'items.*.swaps' => ['nullable', 'array', 'max:20'],
             'items.*.swaps.*' => ['required', 'string', 'max:60'],
             'status' => ['required', Rule::in($this->allowedStatuses())],
+            'video' => ['nullable', 'string', 'max:300', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (NaijaKitchenRecipe::videoId($value) === null) {
+                    $fail('Paste a YouTube link, such as https://youtu.be/X3WIyXLU11I.');
+                }
+            }],
+            'notify' => ['sometimes', 'boolean'],
         ];
     }
 
