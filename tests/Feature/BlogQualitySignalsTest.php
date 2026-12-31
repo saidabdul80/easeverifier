@@ -189,3 +189,26 @@ it('publishes the JAMB e-PIN and syllabus posts once', function () {
     $migration->down();
     expect(BlogPost::where('slug', 'like', 'jamb-2027-%')->exists())->toBeFalse();
 });
+
+it('publishes the O\'level portal screening post once with real API endpoints and working links', function () {
+    qualityTestPost(['slug' => 'an-earlier-post']);
+    $migration = require database_path('migrations/2026_12_31_000006_add_olevel_portal_screening_blog_post.php');
+
+    $migration->up();
+    $migration->up();
+
+    $post = BlogPost::published()->where('slug', 'verify-olevel-results-on-school-portal-during-admission-screening')->sole();
+    expect(file_exists(public_path($post->featured_image)))->toBeTrue()
+        ->and(str_word_count(strip_tags($post->content)))->toBeGreaterThan(1200)
+        ->and($post->content)->toContain('/api/v1/results/waec/fetch');
+
+    $routes = collect(app('router')->getRoutes())->map(fn ($r) => $r->uri())->all();
+    foreach (['waec', 'neco', 'nabteb', 'nbais'] as $board) {
+        expect($routes)->toContain("api/v1/results/{$board}/fetch", "api/v1/results/{$board}/form");
+    }
+
+    $this->get('/blog/'.$post->slug)->assertOk();
+
+    $migration->down();
+    expect(BlogPost::where('slug', $post->slug)->exists())->toBeFalse();
+});
