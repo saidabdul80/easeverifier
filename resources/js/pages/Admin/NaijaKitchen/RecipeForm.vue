@@ -81,13 +81,21 @@ const newVideo = computed(() => {
     const id = videoId(form.video);
     return id !== null && id !== (recipe?.video ?? null);
 });
-// A notification is offered for a new video, or for a recipe going into the app for the first time
+// What a notification would announce: a new video, a recipe going into the app for the first time, or changes to one
 const announce = computed(() =>
     newVideo.value
         ? 'video'
         : recipe?.status !== 'published' && recipe?.status !== 'hidden'
           ? 'recipe'
-          : null,
+          : 'update',
+);
+// Ticked for news; for changes only when the admin chooses, so small fixes don't buzz every phone
+watch(
+    announce,
+    (kind) => {
+        form.notify = kind !== 'update';
+    },
+    { immediate: true },
 );
 
 const isLive = recipe !== null && recipe.status !== 'draft';
@@ -156,8 +164,7 @@ const save = (status: Status) => {
         steps: data.steps.filter(
             (step) => step.title?.trim() || step.text?.trim(),
         ),
-        notify:
-            data.notify && announce.value !== null && status === 'published',
+        notify: data.notify && status === 'published',
     }));
     const options = {
         preserveScroll: true,
@@ -471,17 +478,26 @@ const destroy = () =>
                         >
                         <v-card-text>
                             <v-checkbox
-                                v-if="announce"
+                                v-if="recipe?.status !== 'hidden'"
                                 v-model="form.notify"
                                 density="compact"
                                 hide-details
-                                class="mb-3"
+                                class="mb-1"
                                 :label="
                                     announce === 'video'
                                         ? 'Send everyone a notification about the new video'
-                                        : 'Send everyone a notification about this new recipe'
+                                        : announce === 'recipe'
+                                          ? 'Send everyone a notification about this new recipe'
+                                          : 'Send everyone a notification that this recipe was updated'
                                 "
                             />
+                            <p
+                                v-if="recipe?.status !== 'hidden'"
+                                class="text-caption text-grey ms-10 mb-3"
+                            >
+                                Sent when you publish. Tapping it opens the
+                                recipe with your latest changes.
+                            </p>
                             <p class="text-body-2 text-grey mb-4">
                                 {{
                                     !isLive

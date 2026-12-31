@@ -111,14 +111,14 @@ class NaijaKitchenRecipeController extends Controller
     }
 
     /**
-     * Tells every phone about a new video, or else a newly published recipe, when the admin ticked "Send a notification".
-     * The message says to open the recipe, and the app fetches the latest recipes first.
+     * Tells every phone about a new video, a newly published recipe, or else changes to one already in the app, when the
+     * admin ticked "Send a notification". The message says to open the recipe, and the app fetches the latest recipes first.
      */
     private function announce(SaveRecipeRequest $request, NaijaKitchenRecipe $recipe, ?string $wasStatus, ?string $hadVideo): string
     {
         $newVideo = $recipe->video && $recipe->video !== $hadVideo;
         $newRecipe = $wasStatus === null || $wasStatus === NaijaKitchenRecipe::DRAFT; // not a hidden one shown again
-        if (! $request->boolean('notify') || $recipe->status !== NaijaKitchenRecipe::PUBLISHED || ! ($newVideo || $newRecipe)) {
+        if (! $request->boolean('notify') || $recipe->status !== NaijaKitchenRecipe::PUBLISHED) {
             return '';
         }
 
@@ -128,9 +128,12 @@ class NaijaKitchenRecipeController extends Controller
         }
 
         $name = trim(preg_replace('/\s*\(.*$/', '', $recipe->title)) ?: $recipe->title;
-        $sent = $newVideo
-            ? $push->toEveryone("New video: {$name}", 'Watch how it\'s made, step by step, in Naija Kitchen.', PushNotifications::VIDEOS, ['open' => $recipe->recipe_id, 'refresh' => 'recipes'])
-            : $push->toEveryone("New recipe: {$name}", Str::limit((string) $recipe->about, 180) ?: 'See how to make it in Naija Kitchen.', PushNotifications::NEWS, ['open' => $recipe->recipe_id, 'refresh' => 'recipes']);
+        $open = ['open' => $recipe->recipe_id, 'refresh' => 'recipes'];
+        $sent = match (true) {
+            $newVideo => $push->toEveryone("New video: {$name}", 'Watch how it\'s made, step by step, in Naija Kitchen.', PushNotifications::VIDEOS, $open),
+            $newRecipe => $push->toEveryone("New recipe: {$name}", Str::limit((string) $recipe->about, 180) ?: 'See how to make it in Naija Kitchen.', PushNotifications::NEWS, $open),
+            default => $push->toEveryone("Updated recipe: {$name}", 'We\'ve improved this recipe. Tap to see what\'s new.', PushNotifications::NEWS, $open),
+        };
 
         return $sent ? ' Everyone with the app was sent a notification.' : ' The notification couldn\'t be sent. Save again with the box ticked to retry.';
     }

@@ -14,6 +14,7 @@ class BlogPostNotice
 {
     /** Agency => [pattern matched in the post, label, official website]. */
     private const AGENCIES = [
+        'FMYD' => ['/\b(YEIDEP|Ministry of Youth Development)\b/', 'Federal Ministry of Youth Development', 'https://fmyd.gov.ng'],
         'NIMC' => ['/\b(NIMC|NIN|vNIN)\b/', 'National Identity Management Commission (NIMC)', 'https://nimc.gov.ng'],
         'CBN' => ['/\b(CBN|Central Bank of Nigeria)\b/', 'Central Bank of Nigeria (CBN)', 'https://www.cbn.gov.ng'],
         'NIBSS' => ['/\b(NIBSS|BVN|NRBVN)\b/', 'Nigeria Inter-Bank Settlement System (NIBSS), BVN', 'https://nibss-plc.com.ng'],

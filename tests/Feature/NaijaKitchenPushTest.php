@@ -122,20 +122,25 @@ it('keeps phones for whoever signed in on them last, and forgets one on signing 
     expect(NaijaKitchenDevice::query()->count())->toBe(0);
 });
 
-it('tells everyone about a new video only when the admin asks', function () {
+it('tells everyone about a new video, or changes to a recipe, only when the admin asks', function () {
     fakeFirebase();
     $recipe = dodo();
 
+    $this->actingAs($this->admin)->put("/admin/naija-kitchen/recipes/{$recipe->id}", formFor($recipe, ['minutes' => 25]))->assertSessionHasNoErrors();
+    expect(sentPushes())->toBe([]); // a change nobody was told about
+
     $this->actingAs($this->admin)->put("/admin/naija-kitchen/recipes/{$recipe->id}", formFor($recipe, ['minutes' => 30, 'notify' => true]))->assertSessionHasNoErrors();
-    expect(sentPushes())->toBe([]); // same video as before
+    expect(sentPushes())->toHaveCount(1)->and(sentPushes()[0]['notification'])->toBe(['title' => 'Updated recipe: Dodo', 'body' => 'We\'ve improved this recipe. Tap to see what\'s new.'])
+        ->and(sentPushes()[0]['data'])->toBe(['open' => 'r145', 'refresh' => 'recipes'])
+        ->and(sentPushes()[0]['android']['notification']['channel_id'])->toBe('news'); // same video as before, so not "New video"
 
     $this->actingAs($this->admin)->put("/admin/naija-kitchen/recipes/{$recipe->id}", formFor($recipe, ['video' => 'https://youtu.be/abcdefghijk', 'notify' => false]))->assertSessionHasNoErrors();
-    expect(sentPushes())->toBe([]);
+    expect(sentPushes())->toHaveCount(1);
 
     $this->actingAs($this->admin)->put("/admin/naija-kitchen/recipes/{$recipe->id}", formFor($recipe, ['video' => 'https://youtu.be/bcdefghijkl', 'notify' => true]))
         ->assertSessionHas('success', fn (string $message) => str_contains($message, 'Everyone with the app was sent a notification.'));
 
-    expect(sentPushes())->toBe([[
+    expect(array_slice(sentPushes(), 1))->toBe([[
         'topic' => 'all',
         'notification' => ['title' => 'New video: Dodo', 'body' => 'Watch how it\'s made, step by step, in Naija Kitchen.'],
         'data' => ['open' => 'r145', 'refresh' => 'recipes'],
@@ -144,7 +149,7 @@ it('tells everyone about a new video only when the admin asks', function () {
     Http::assertSent(fn (Request $request) => $request->url() === FCM_SEND && $request->hasHeader('Authorization', 'Bearer fcm-access'));
 });
 
-it('tells everyone about a recipe going into the app, but not one shown again', function () {
+it('tells everyone about a recipe going into the app, and one shown again as updated', function () {
     fakeFirebase();
     $this->actingAs($this->admin)->post('/admin/naija-kitchen/recipes', [...formFor(dodo(), ['title' => 'Ofe Nsala (White Soup)', 'video' => null, 'status' => 'draft']), 'notify' => true])->assertSessionHasNoErrors();
     $draft = NaijaKitchenRecipe::query()->latest('id')->firstOrFail();
@@ -157,7 +162,7 @@ it('tells everyone about a recipe going into the app, but not one shown again', 
 
     $this->actingAs($this->admin)->put("/admin/naija-kitchen/recipes/{$draft->id}", formFor($draft->refresh(), ['status' => 'hidden']))->assertSessionHasNoErrors();
     $this->actingAs($this->admin)->put("/admin/naija-kitchen/recipes/{$draft->id}", formFor($draft->refresh(), ['status' => 'published', 'notify' => true]))->assertSessionHasNoErrors();
-    expect(sentPushes())->toHaveCount(1);
+    expect(sentPushes())->toHaveCount(2)->and(sentPushes()[1]['notification']['title'])->toBe('Updated recipe: Ofe Nsala');
 });
 
 it('sends with the Google Play key when Firebase has no key of its own', function () {
